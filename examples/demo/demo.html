@@ -3,23 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1119">
-  <meta name="description" content="Demo interactiva de paneles de energía para Home Assistant, con datos ficticios.">
-  <title>Energy Dashboard · Demo</title>
+  <meta name="theme-color" content="#101b23">
+  <meta name="description" content="Demo interactiva de los paneles de Lamaleite para Home Assistant, con datos ficticios.">
+  <title>Demo de Lamaleite</title>
+  <link rel="canonical" href="https://luisrodriguezlopez96.github.io/Lamaleite_Public/examples/demo/demo.html">
+  <link rel="icon" href="../../site/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="demo.css">
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Navegación principal">
-      <a class="brand" href="?board=overview" aria-label="Energy Dashboard, inicio">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32"><path d="M18.5 2.5 7 17h7l-1 12.5L25 14h-7z"/></svg>
-        </span>
-        <span class="brand-copy"><strong>ENERGY</strong><small>HOME DASHBOARD</small></span>
+    <aside class="sidebar" aria-label="Demo de Lamaleite">
+      <a class="brand" href="../../site/">
+        <img src="../../site/assets/favicon.svg" alt="" width="40" height="40">
+        <span class="brand-copy"><strong>Lamaleite</strong><small>Volver a la web</small></span>
       </a>
 
-      <div class="sidebar-caption">ESPACIO DE TRABAJO</div>
-      <nav class="nav-list" id="main-nav">
+      <nav class="nav-list" id="main-nav" aria-label="Paneles de la demo">
         <a href="?board=overview" data-board="overview"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span>Vista general</span></a>
         <a href="?board=energy" data-board="energy"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 5.5 13h5.7L10.8 22 18.5 11h-5.7z"/></svg></span><span>Energía</span></a>
         <a href="?board=ev-charging" data-board="ev-charging"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11 7 6.5A2.5 2.5 0 0 1 9.3 5h5.4A2.5 2.5 0 0 1 17 6.5l2 4.5"/><path d="M3.5 11h17v7h-17zM6.5 18v2M17.5 18v2M7 14h.01M17 14h.01"/></svg></span><span>Recarga VE</span></a>
@@ -39,9 +38,9 @@
 
     <div class="workspace">
       <header class="topbar">
-        <div class="topbar-left"><span class="live-dot"></span><span>DEMO INTERACTIVA</span><span class="topbar-divider">/</span><span class="topbar-muted">Home Assistant Energy</span></div>
+        <div class="topbar-left">Demo interactiva</div>
         <div class="topbar-right">
-          <span class="simulation-pill"><span class="simulation-dot"></span>SIMULACIÓN ACTIVA</span>
+          <span class="simulation-pill"><span class="simulation-dot"></span>Datos simulados</span>
           <span class="topbar-time" id="demo-clock">--:--</span>
         </div>
       </header>
@@ -49,7 +48,6 @@
       <main class="main-content">
         <section class="page-heading">
           <div class="heading-copy">
-            <div class="eyebrow" id="page-eyebrow">CENTRO DE ENERGÍA <span>·</span> DEMOSTRACIÓN</div>
             <h1 id="page-title">Vista general</h1>
             <p id="page-description">Una visión rápida de la producción, el consumo y la recarga.</p>
           </div>
@@ -71,8 +69,8 @@
         <section class="cards-area" id="cards" aria-live="polite" aria-label="Panel de demostración"></section>
 
         <footer class="page-footer">
-          <span>HOME ENERGY DASHBOARD <b>·</b> INTERFAZ DE EJEMPLO</span>
-          <span>Valores generados localmente <b>·</b> Sin conexión a dispositivos</span>
+          <a href="../../site/#codigo">Cómo usar estos paneles en tu Home Assistant</a>
+          <span>Valores generados en tu navegador, sin conexión a dispositivos.</span>
         </footer>
       </main>
     </div>

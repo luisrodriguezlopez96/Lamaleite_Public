@@ -1,5 +1,11 @@
 // Entorno local de demostración. No conecta con Home Assistant ni con dispositivos.
-window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').catch(() => ({}));
+// Los iconos llegan aparte: si el CDN tarda o falla, los paneles se muestran igual.
+window.MDI = {};
+const icons = new Set();
+import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').then((mdi) => {
+  window.MDI = mdi;
+  icons.forEach((icon) => icon._draw());
+}).catch(() => {});
 
 (() => {
   'use strict';
@@ -13,7 +19,8 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
     customElements.define('ha-icon', class extends HTMLElement {
       static get observedAttributes() { return ['icon']; }
       constructor() { super(); this.attachShadow({ mode: 'open' }); }
-      connectedCallback() { this._draw(); }
+      connectedCallback() { icons.add(this); this._draw(); }
+      disconnectedCallback() { icons.delete(this); }
       attributeChangedCallback() { this._draw(); }
       _draw() {
         const name = this.getAttribute('icon') || '';
@@ -156,6 +163,8 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
     const net = pv - total;
     const imp = Math.max(0, -net);
     const exp = Math.max(0, net);
+    // Sol que queda tras la casa, antes de cargar: es lo que el gestor reparte al coche.
+    const spare = Math.max(0, pv - home);
     const sunUp = daylightFactor(nowMs()) > 0.02;
     const temp = 14.8 + 4.1 * Math.sin(((hour - 8) / 24) * Math.PI * 2);
     const rain = 0.4;
@@ -191,11 +200,11 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
     put('sensor.cargador_diagnostico', 'OK', {});
     put('sensor.cargador_corriente_objetivo', car > 0 ? 10 : 0, numberAttr('A'));
     put('sensor.cargador_ultima_orden', iso(nowMs() - 2 * 3600000), { accion: car > 0 ? 'cargar' : 'parar' });
-    put('sensor.cargador_excedente_medio', exp, kw);
-    put('binary_sensor.cargador_excedente_suficiente', exp >= 1.4 ? 'on' : 'off', {});
-    put('binary_sensor.cargador_excedente_mixto', exp >= 0.5 ? 'on' : 'off', {});
-    put('sensor.cargador_coche_solar', Math.min(car, exp), kw);
-    put('sensor.cargador_coche_red', Math.max(0, car - exp), kw);
+    put('sensor.cargador_excedente_medio', spare, kw);
+    put('binary_sensor.cargador_excedente_suficiente', spare >= 1.4 ? 'on' : 'off', {});
+    put('binary_sensor.cargador_excedente_mixto', spare >= 0.5 ? 'on' : 'off', {});
+    put('sensor.cargador_coche_solar', Math.min(car, spare), kw);
+    put('sensor.cargador_coche_red', Math.max(0, car - spare), kw);
     put('sensor.cargador_sesion_solar', 6.8, kwh);
     put('sensor.cargador_sesion_red', 2.1, kwh);
     put('sensor.cargador_sesion_coste', 0.42, numberAttr('€'));
@@ -317,12 +326,15 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
     const copy = modeNames[currentBoard];
     document.getElementById('page-title').textContent = copy[0];
     document.getElementById('page-description').textContent = copy[1];
-    document.title = copy[0] + ' · Energy Dashboard Demo';
+    document.title = copy[0] + ' | Demo de Lamaleite';
     document.body.classList.toggle('is-mobile-board', currentBoard === 'mobile');
     document.querySelectorAll('[data-board]').forEach((link) => {
       const active = link.dataset.board === currentBoard;
       link.classList.toggle('active', active);
-      if (active) link.setAttribute('aria-current', 'page');
+      if (active) {
+        link.setAttribute('aria-current', 'page');
+        link.parentElement.scrollLeft = link.offsetLeft - link.parentElement.offsetLeft - 16;
+      }
       else link.removeAttribute('aria-current');
     });
 
