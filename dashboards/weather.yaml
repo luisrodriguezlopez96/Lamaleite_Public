@@ -1,0 +1,76 @@
+# Meteorología. Ejemplo: sustituye las entidades por las tuyas (docs/entities/weather.md).
+# Recurso: /local/ha-energy/ha-energy-weather-card.js (Módulo JavaScript).
+views:
+- title: Meteorología
+  path: weather
+  icon: mdi:weather-partly-cloudy
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: custom:ha-energy-weather-card
+      vista: ahora
+      horas: 24
+      dias: 7
+      grid_options:
+        columns: full
+      entities:
+        tiempo: weather.home
+        sol: sun.sun
+        temperatura: sensor.weather_station_temperature
+        humedad: sensor.weather_station_humidity
+        viento: sensor.weather_station_wind_speed
+        racha: sensor.weather_station_wind_gust
+        rocio: sensor.weather_station_dew_point
+        lluvia_10min: sensor.weather_station_rain_10min
+        lluvia_hoy: sensor.lluvia_hoy
+        radiacion: sensor.weather_station_solar_radiation
+        suelo_temperatura: sensor.weather_station_soil_temperature
+        suelo_humedad: sensor.weather_station_soil_moisture
+        minima_prevista: sensor.minima_prevista_24_h
+        avisos: binary_sensor.weather_alerts
+        fv: sensor.solar_power
+    - type: custom:ha-energy-weather-card
+      vista: solar
+      solar_path: /ha-energy-solar/energy
+      grid_options:
+        columns: full
+      entities:
+        sol: sun.sun
+        radiacion: sensor.weather_station_solar_radiation
+        fv: sensor.solar_power
+        fv_1min: sensor.solar_power_1_min
+        fv_hoy: sensor.energia_fv_hoy
+        temperatura: sensor.weather_station_temperature
+        lluvia_hoy: sensor.lluvia_hoy
+    - type: custom:ha-energy-weather-card
+      vista: historico
+      grid_options:
+        columns: full
+      entities:
+        tiempo: weather.home
+        sol: sun.sun
+        temperatura: sensor.weather_station_temperature
+        humedad: sensor.weather_station_humidity
+        viento: sensor.weather_station_wind_speed
+        racha: sensor.weather_station_wind_gust
+        rocio: sensor.weather_station_dew_point
+        lluvia_10min: sensor.weather_station_rain_10min
+        lluvia_hoy: sensor.lluvia_hoy
+        radiacion: sensor.weather_station_solar_radiation
+        suelo_temperatura: sensor.weather_station_soil_temperature
+        suelo_humedad: sensor.weather_station_soil_moisture
+        minima_prevista: sensor.minima_prevista_24_h
+        avisos: binary_sensor.weather_alerts
+        fv: sensor.solar_power
+        lluvia_ayer: sensor.lluvia_ayer
+        lluvia_7: sensor.lluvia_7_dias
+        lluvia_30: sensor.lluvia_30_dias
+        lluvia_mes: sensor.lluvia_este_mes
+        lluvia_mes_ayer: sensor.lluvia_mes_hasta_ayer
+        lluvia_hidro: sensor.lluvia_ano_hidrologico
+        lluvia_hidro_ayer: sensor.lluvia_ano_hidrologico_hasta_ayer
+        dias_lluvia: sensor.dias_de_lluvia_30_dias
+        fv_total: sensor.solar_energy_total

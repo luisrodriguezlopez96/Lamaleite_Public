@@ -1,0 +1,89 @@
+# Vista general. Ejemplo: sustituye las entidades por las tuyas (docs/entities/overview.md).
+# Recurso: /local/ha-energy/ha-energy-overview-card.js (Módulo JavaScript).
+views:
+- title: Vista general
+  path: overview
+  icon: mdi:home
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: custom:ha-energy-overview-card
+      entities:
+        solar: sensor.solar_power
+        excedente: sensor.solar_excedente
+        consumo: sensor.home_consumption
+        red_importando: sensor.red_importando
+        red_exportando: sensor.red_exportando
+        solar_hoy: sensor.solar_energy_today
+        consumo_hoy: sensor.home_energy_today
+        autosuficiencia: sensor.solar_autosuficiencia_hoy
+        autoconsumo: sensor.solar_autoconsumo_hoy
+        red_importada_hoy: sensor.energia_red_importada_hoy
+        red_exportada_hoy: sensor.energia_red_exportada_hoy
+        wallbox_potencia: sensor.ev_charger_power
+        wallbox_estado: sensor.ev_charger_status
+        wallbox_efectiva: sensor.cargador_potencia_wallbox_efectiva
+        coche_soc: sensor.ev_battery_level
+        coche_autonomia: sensor.ev_range
+        coche_carga_activa: binary_sensor.ev_charging_active
+        coche_potencia_carga: sensor.ev_charging_power
+        coche_fin_carga: sensor.ev_end_of_charge
+        coche_cierre: lock.ev_lock
+        coche_ventanas: binary_sensor.ev_windows_closed
+        coche_ubicacion: device_tracker.ev_device_tracker
+        coche_en_marcha: binary_sensor.ev_en_marcha
+        coche_info: sensor.ev_car
+        cargador_estado: sensor.cargador_estado
+        cargador_modo: input_select.cargador_modo
+        cargador_diagnostico: sensor.cargador_diagnostico
+        cargador_fases: input_select.cargador_fases
+        cargador_coche: sensor.cargador_coche
+        cargador_proxima_accion: sensor.cargador_proxima_accion
+        sesion_solar: sensor.cargador_sesion_solar
+        sesion_red: sensor.cargador_sesion_red
+        sesion_coste: sensor.cargador_sesion_coste
+        coche_solar_hoy: sensor.cargador_solar_hoy
+        tiempo: weather.home
+        lluvia_hoy: sensor.lluvia_hoy
+        station_temperatura: sensor.weather_station_temperature
+        station_viento: sensor.weather_station_wind_speed
+        station_humedad: sensor.weather_station_humidity
+        station_radiacion: sensor.weather_station_solar_radiation
+        aviso_oficial: binary_sensor.weather_alerts
+        minima_prevista: sensor.minima_prevista_24_h
+        riesgo_helada: sensor.riesgo_de_helada
+        planta_estado: sensor.inverter_status
+        red_conexion: sensor.inverter_grid_connection
+        internet: binary_sensor.router_estado_wan
+        monedero: input_number.energy_credit_balance
+      navegacion:
+        energia: /ha-energy-solar/energy
+        coche: /ha-energy-ev/ev
+        coche_estado: /ha-energy-ev/ev
+        cargador: /ha-energy-ev/ev
+        tiempo: /ha-energy-weather/weather
+        sistema: /ha-energy-system/system
+      imagen_dia: /local/ha-energy/home-demo.svg
+      imagen_noche: /local/ha-energy/home-demo.svg
+      imagen_movil: /local/ha-energy/home-demo.svg
+      posiciones:
+        solar:
+        - 50
+        - 22
+        casa:
+        - 46
+        - 52
+        red:
+        - 12
+        - 58
+        wallbox:
+        - 64
+        - 66
+        coche:
+        - 80
+        - 52
+      precio_compra_kwh: 0.15
+      iva_pct: 0

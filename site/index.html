@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Energy Dashboard para Home Assistant</title>
+<meta name="description" content="Paneles, tarjetas y automatizaciones de ejemplo para energía, recarga y monitorización en Home Assistant.">
+<style>
+:root{--bg:#f4f7fa;--fg:#152232;--mut:#5c6b7d;--card:#fff;--line:#dfe6ee;--a:#2f6fc4}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1620;--fg:#e8eef6;--mut:#9aabc0;--card:#182230;--line:#2a374a;--a:#7eb0f0}}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:32px 18px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:.2em 0}
+p{color:var(--mut)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box h3{margin:0 0 6px}
+figure{margin:24px 0}img,svg{max-width:100%;height:auto;border-radius:14px}
+img{border:1px solid var(--line)}figcaption{font-size:14px;color:var(--mut)}
+.phone{max-width:300px}
+</style></head><body><main>
+<h1>Energía, recarga y monitorización para Home Assistant</h1>
+<p>Tarjetas personalizadas, paneles YAML y paquetes de ejemplo que se adaptan a tus entidades. Interfaz en español.</p>
+<figure>
+<svg viewBox="0 0 800 300" role="img" aria-label="Diagrama conceptual del flujo de datos" font-family="system-ui,sans-serif" font-size="17" text-anchor="middle">
+<g fill="none" stroke="var(--a)" stroke-width="3"><path d="M190 70H300M190 150H300M190 230H300M500 150H610"/></g>
+<g fill="var(--card)" stroke="var(--line)" stroke-width="2"><rect x="20" y="40" width="170" height="60" rx="12"/><rect x="20" y="120" width="170" height="60" rx="12"/><rect x="20" y="200" width="170" height="60" rx="12"/><rect x="300" y="50" width="200" height="200" rx="16"/><rect x="610" y="120" width="170" height="60" rx="12"/></g>
+<g fill="var(--fg)"><text x="105" y="76">Inversor y red</text><text x="105" y="156">Cargador VE</text><text x="105" y="236">Estación meteo</text><text x="400" y="120" font-weight="700">Home Assistant</text><text x="400" y="160">Paquetes</text><text x="400" y="190">Automatizaciones</text><text x="695" y="156">Paneles</text></g>
+</svg>
+<figcaption>Diagrama conceptual.</figcaption>
+</figure>
+<div class="grid">
+<div class="box"><h3>Energía</h3><p>Producción, consumo, compra y venta, contadores diarios y excedente.</p></div>
+<div class="box"><h3>Recarga VE</h3><p>Modos manual, rápida, excedente y solar + red, con modo de observación.</p></div>
+<div class="box"><h3>Meteorología</h3><p>Estación local adaptable, lluvia acumulada y riesgo de helada.</p></div>
+<div class="box"><h3>Sistema</h3><p>Base de datos, copias y avisos con tarjetas estándar.</p></div>
+</div>
+<h2>Demostraciones</h2>
+<p>Imágenes generadas con datos inventados. No son capturas de una instalación real.</p>
+<figure><img src="../docs/images/demo-energy.png" alt="Demostración del panel de energía"><figcaption>Demostración · energía</figcaption></figure>
+<figure><img src="../docs/images/demo-ev-charging.png" alt="Demostración del panel de recarga"><figcaption>Demostración · recarga</figcaption></figure>
+<figure class="phone"><img src="../docs/images/demo-mobile.png" alt="Demostración de la vista móvil"><figcaption>Demostración · móvil</figcaption></figure>
+<h2>Antes de usarlo</h2>
+<p>La versión generalizada todavía no se ha probado en un Home Assistant real, y la carga automática actúa sobre un equipo físico. Lee la instalación y la guía de seguridad del repositorio.</p>
+</main></body></html>

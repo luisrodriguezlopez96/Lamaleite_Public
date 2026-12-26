@@ -1,0 +1,131 @@
+# Salud del sistema. Las consultas SQL solo valen para el Recorder con SQLite. Requiere energy.yaml.
+sql:
+  - name: BD tamaño
+    unique_id: ha_energy_bd_tamano
+    query: >-
+      SELECT ROUND(page_count * page_size / 1048576.0, 1) AS mb
+      FROM pragma_page_count(), pragma_page_size();
+    column: mb
+    unit_of_measurement: MB
+    state_class: measurement
+    icon: mdi:database
+
+  - name: BD filas totales
+    unique_id: ha_energy_bd_filas_totales
+    query: "SELECT MAX(state_id) - MIN(state_id) + 1 AS filas FROM states;"
+    column: filas
+    unit_of_measurement: filas
+    icon: mdi:table-large
+
+  - name: BD filas última hora
+    unique_id: ha_energy_bd_filas_ultima_hora
+    query: >-
+      SELECT COUNT(*) AS filas,
+        (SELECT group_concat(entity_id || ': ' || n, ' | ') FROM (
+           SELECT m.entity_id, COUNT(*) AS n FROM states s
+           JOIN states_meta m ON m.metadata_id = s.metadata_id
+           WHERE s.last_updated_ts > strftime('%s', 'now') - 3600
+           GROUP BY s.metadata_id ORDER BY n DESC LIMIT 10)) AS top10
+      FROM states WHERE last_updated_ts > strftime('%s', 'now') - 3600;
+    column: filas
+    unit_of_measurement: filas/h
+    state_class: measurement
+    icon: mdi:database-plus
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: Solar power 1 min
+        unique_id: ha_energy_1min_plant_potencia_fv
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        availability: >-
+          {{ has_value('sensor.solar_power')
+             and (now() - states.sensor.solar_power.last_reported).total_seconds() < 120 }}
+        state: "{{ states('sensor.solar_power') }}"
+      - name: Home consumption 1 min
+        unique_id: ha_energy_1min_plant_potencia_total_de_las_cargas
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        availability: >-
+          {{ has_value('sensor.home_consumption')
+             and (now() - states.sensor.home_consumption.last_reported).total_seconds() < 120 }}
+        state: "{{ states('sensor.home_consumption') }}"
+      - name: Grid power 1 min
+        unique_id: ha_energy_1min_plant_potencia_activa_de_la_red
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        availability: >-
+          {{ has_value('sensor.grid_power')
+             and (now() - states.sensor.grid_power.last_reported).total_seconds() < 120 }}
+        state: "{{ states('sensor.grid_power') }}"
+      - name: Inverter active power 1 min
+        unique_id: ha_energy_1min_plant_potencia_activa
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        availability: >-
+          {{ has_value('sensor.inverter_active_power')
+             and (now() - states.sensor.inverter_active_power.last_reported).total_seconds() < 120 }}
+        state: "{{ states('sensor.inverter_active_power') }}"
+      - name: Red importando 1 min
+        unique_id: ha_energy_1min_red_importando
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        availability: "{{ has_value('sensor.red_importando') }}"
+        state: "{{ states('sensor.red_importando') }}"
+      - name: Red exportando 1 min
+        unique_id: ha_energy_1min_red_exportando
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        availability: "{{ has_value('sensor.red_exportando') }}"
+        state: "{{ states('sensor.red_exportando') }}"
+      - name: Cargador excedente medio 1 min
+        unique_id: ha_energy_1min_cargador_excedente_medio
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        availability: "{{ has_value('sensor.cargador_excedente_medio') }}"
+        state: "{{ states('sensor.cargador_excedente_medio') }}"
+      - name: Inversor temperatura 1 min
+        unique_id: ha_energy_1min_inverter_temperatura_interna_del_pcs
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        availability: "{{ has_value('sensor.inverter_temperature') }}"
+        state: "{{ states('sensor.inverter_temperature') }}"
+
+utility_meter:
+  router_datos_recibidos_hoy:
+    name: Router datos recibidos hoy
+    source: sensor.router_datos_recibidos
+    cycle: daily
+  router_datos_enviados_hoy:
+    name: Router datos enviados hoy
+    source: sensor.router_datos_enviados
+    cycle: daily
+  router_datos_recibidos_mes:
+    name: Router datos recibidos este mes
+    source: sensor.router_datos_recibidos
+    cycle: monthly
+  router_datos_enviados_mes:
+    name: Router datos enviados este mes
+    source: sensor.router_datos_enviados
+    cycle: monthly
+
+sensor:
+  - platform: history_stats
+    name: Router cortes hoy
+    unique_id: ha_energy_router_cortes_hoy
+    entity_id: binary_sensor.router_estado_wan
+    state: "off"
+    type: count
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"

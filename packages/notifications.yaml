@@ -1,0 +1,489 @@
+# Avisos. Cambia notify.mobile_app_phone por tu servicio. Requiere weather.yaml y ev_charging.yaml.
+
+input_boolean:
+  avisos_sistema:
+    name: Avisos · sistema y Inversor
+    icon: mdi:server-network
+  avisos_coche:
+    name: Avisos · Vehículo eléctrico
+    icon: mdi:car-electric
+  avisos_tiempo:
+    name: Avisos · temporal
+    icon: mdi:weather-lightning-rainy
+  avisos_resumen:
+    name: Avisos · resumen de energía (08:00)
+    icon: mdi:email-newsletter
+
+script:
+  ha_energy_notify:
+    alias: HA Energy · avisar al móvil
+    icon: mdi:cellphone-message
+    mode: queued
+    fields:
+      titulo:
+        name: Título
+        required: true
+        selector:
+          text:
+      mensaje:
+        name: Mensaje
+        required: true
+        selector:
+          text:
+            multiline: true
+      etiqueta:
+        name: Etiqueta
+        description: "Un aviso nuevo con la misma etiqueta sustituye al anterior"
+        selector:
+          text:
+      critico:
+        name: Notificación crítica
+        description: "Suena aunque el móvil esté en silencio (si está autorizado)"
+        selector:
+          boolean:
+      acciones:
+        name: Botones
+        description: "Opcional: botones del aviso, lista de {action: ID, title: texto}. Los atiende la automatización «Acción desde aviso»"
+        selector:
+          object:
+      url:
+        name: URL
+        description: "Opcional: panel que se abre al tocar el aviso (p. ej. /ha-energy-solar/energy)"
+        selector:
+          text:
+    sequence:
+      - variables:
+          es_critico: "{{ critico | default(false) | bool }}"
+          ruta: "{{ url | default('', true) | string | trim }}"
+          tag: "{{ etiqueta | default('ha_energy', true) }}"
+          nivel: "{{ 'passive' if now().hour >= 23 or now().hour < 8 else 'active' }}"
+          botones: "{{ acciones if acciones is defined and acciones is list else [] }}"
+      - choose:
+          - conditions: "{{ es_critico and ruta != '' }}"
+            sequence:
+              - action: notify.mobile_app_phone
+                data:
+                  title: "{{ titulo }}"
+                  message: "{{ mensaje }}"
+                  data:
+                    tag: "{{ tag }}"
+                    actions: "{{ botones }}"
+                    url: "{{ ruta }}"
+                    push: {sound: {name: default, critical: 1, volume: 0.8}}
+          - conditions: "{{ es_critico }}"
+            sequence:
+              - action: notify.mobile_app_phone
+                data:
+                  title: "{{ titulo }}"
+                  message: "{{ mensaje }}"
+                  data:
+                    tag: "{{ tag }}"
+                    actions: "{{ botones }}"
+                    push: {sound: {name: default, critical: 1, volume: 0.8}}
+          - conditions: "{{ ruta != '' }}"
+            sequence:
+              - action: notify.mobile_app_phone
+                data:
+                  title: "{{ titulo }}"
+                  message: "{{ mensaje }}"
+                  data:
+                    tag: "{{ tag }}"
+                    actions: "{{ botones }}"
+                    url: "{{ ruta }}"
+                    push: {interruption-level: "{{ nivel }}"}
+        default:
+          - action: notify.mobile_app_phone
+            data:
+              title: "{{ titulo }}"
+              message: "{{ mensaje }}"
+              data:
+                tag: "{{ tag }}"
+                actions: "{{ botones }}"
+                push: {interruption-level: "{{ nivel }}"}
+
+template:
+  - triggers:
+      - trigger: time
+        at: "00:00:00"
+    sensor:
+      - name: Energía · foto de medianoche
+        unique_id: ha_energy_energia_foto_medianoche
+        icon: mdi:camera-timer
+        state: "{{ now().date() | string }}"
+        attributes:
+          fecha_previa: "{{ this.state if this.state not in ['unknown', 'unavailable', none] else none }}"
+          fv: >-
+            {% set e = 'sensor.solar_energy_total' %}{% set v = states(e) %}
+            {{ (v | float * (1000 if state_attr(e, 'unit_of_measurement') == 'MWh' else 1)) | round(3) if is_number(v) else none }}
+          imp: >-
+            {% set e = 'sensor.grid_import_energy_total' %}{% set v = states(e) %}
+            {{ (v | float * (1000 if state_attr(e, 'unit_of_measurement') == 'MWh' else 1)) | round(3) if is_number(v) else none }}
+          exp: >-
+            {% set e = 'sensor.grid_export_energy_total' %}{% set v = states(e) %}
+            {{ (v | float * (1000 if state_attr(e, 'unit_of_measurement') == 'MWh' else 1)) | round(3) if is_number(v) else none }}
+          fv_previa: "{{ this.attributes.fv | default(none) }}"
+          imp_previa: "{{ this.attributes.imp | default(none) }}"
+          exp_previa: "{{ this.attributes.exp | default(none) }}"
+          fv_anterior: "{{ this.attributes.fv_previa | default(none) }}"
+
+automation:
+  - id: ha_energy_aviso_inverter_sin_datos
+    alias: Aviso · Inversor sin datos
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.solar_power
+        to: [unavailable, unknown]
+        for: {minutes: 15}
+        id: caida
+      - trigger: state
+        entity_id: sensor.solar_power
+        from: [unavailable, unknown]
+        id: vuelta
+    conditions:
+      - condition: state
+        entity_id: input_boolean.avisos_sistema
+        state: "on"
+      - condition: template
+        value_template: >-
+          {{ trigger.id == 'caida' or
+             (now() - trigger.from_state.last_changed).total_seconds() > 900 }}
+    actions:
+      - variables:
+          meteo_caida: "{{ not has_value('sensor.weather_station_temperature') }}"
+      - action: script.ha_energy_notify
+        data:
+          etiqueta: inverter
+          titulo: >-
+            {{ 'Inversor sin datos' if trigger.id == 'caida' else 'Inversor vuelve a dar datos' }}
+          mensaje: >-
+            {% if trigger.id == 'caida' %}
+            HA no recibe la potencia FV desde las {{ as_local(trigger.to_state.last_changed).strftime('%H:%M') }}.
+            Revisar el inversor o el endpoint Modbus.
+            {% else %}
+            {% set m = ((now() - trigger.from_state.last_changed).total_seconds() / 60) | round(0) | int %}
+            Sin datos durante {{ m }} min (desde las {{ as_local(trigger.from_state.last_changed).strftime('%H:%M') }}).
+            {{- ' La estación también estaba sin datos: probable corte de red.' if meteo_caida else '' }}
+            {% endif %}
+
+  - id: ha_energy_aviso_fv_parada_con_sol
+    alias: Aviso · FV parada con sol
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.weather_station_solar_radiation
+        above: 400
+        for: {minutes: 30}
+      - trigger: numeric_state
+        entity_id: sensor.solar_power
+        below: 0.3
+        for: {minutes: 30}
+    conditions:
+      - condition: state
+        entity_id: input_boolean.avisos_sistema
+        state: "on"
+      - condition: template
+        value_template: >-
+          {{ has_value('sensor.solar_power')
+             and states('sensor.solar_power') | float(1) < 0.3
+             and has_value('sensor.weather_station_solar_radiation')
+             and states('sensor.weather_station_solar_radiation') | float(0) > 400
+             and state_attr('sun.sun', 'elevation') | float(0) > 15
+             and (this.attributes.last_triggered is none
+                  or now() - this.attributes.last_triggered > timedelta(hours=3)) }}
+    actions:
+      - action: script.ha_energy_notify
+        data:
+          etiqueta: fv_parada
+          critico: true
+          titulo: FV casi parada con sol
+          mensaje: >-
+            Estación mide {{ states('sensor.weather_station_solar_radiation') }} W/m² y la FV da
+            {{ states('sensor.solar_power') }} kW. Revisar inversor y protecciones.
+
+  - id: ha_energy_aviso_station_congelada
+    alias: Aviso · Estación sin lecturas nuevas
+    mode: single
+    triggers:
+      - trigger: template
+        value_template: >-
+          {% set l = state_attr('sensor.weather_station_temperature', 'lectura') %}
+          {{ l is not none and as_datetime(l) is not none
+             and (now() - as_datetime(l)).total_seconds() > 5400 }}
+      - trigger: state
+        entity_id: sensor.weather_station_temperature
+        to: [unavailable, unknown]
+        for: {minutes: 60}
+    conditions:
+      - condition: state
+        entity_id: input_boolean.avisos_sistema
+        state: "on"
+      - condition: template
+        value_template: >-
+          {{ this.attributes.last_triggered is none
+             or now() - this.attributes.last_triggered > timedelta(hours=6) }}
+    actions:
+      - variables:
+          l: "{{ state_attr('sensor.weather_station_temperature', 'lectura') }}"
+          desde: >-
+            {% set t = as_datetime(l) if l else none %}
+            {{ as_local(t).strftime('%d/%m %H:%M') if t is not none
+               else as_local(states.sensor.weather_station_temperature.last_changed).strftime('%d/%m %H:%M') }}
+      - action: script.ha_energy_notify
+        data:
+          etiqueta: station
+          titulo: Estación sin lecturas nuevas
+          mensaje: >-
+            {{ 'Última lectura de la estación: ' if l else 'Estación sin datos desde las ' }}{{ desde }}.
+            Puede ser la estación, la API de la estación o la salida a Internet de HA.
+
+  - id: ha_energy_aviso_copia_atrasada
+    alias: Aviso · copia de seguridad atrasada o fallida
+    mode: single
+    triggers:
+      - trigger: time
+        at: "09:00:00"
+        id: revision
+      - trigger: event.received
+        target:
+          entity_id: event.backup_automatic_backup
+        options:
+          event_type:
+            - failed
+        id: fallo
+    conditions:
+      - condition: state
+        entity_id: input_boolean.avisos_sistema
+        state: "on"
+      - condition: or
+        conditions:
+          - condition: trigger
+            id: fallo
+          - condition: template
+            value_template: >-
+              {% set b = states('sensor.backup_last_successful_automatic_backup') %}
+              {{ as_datetime(b) is none or (now() - as_datetime(b)).total_seconds() > 26 * 3600 }}
+    actions:
+      - action: script.ha_energy_notify
+        data:
+          etiqueta: copia
+          titulo: >-
+            {{ 'La copia de seguridad ha fallado' if trigger.id == 'fallo' else 'Copia de seguridad atrasada' }}
+          mensaje: >-
+            {% set b = states('sensor.backup_last_successful_automatic_backup') %}
+            {% set r = state_attr('event.backup_automatic_backup', 'failed_reason') %}
+            {{ ('Motivo: ' ~ r ~ '. ') if trigger.id == 'fallo' and r else '' }}{{
+               'No consta ninguna copia automática correcta.' if as_datetime(b) is none
+               else 'Última copia correcta: ' ~ as_local(as_datetime(b)).strftime('%d/%m %H:%M') ~ '.' }}
+
+  - id: ha_energy_aviso_sol_para_cargar
+    alias: Aviso · sol suficiente para cargar el vehículo
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.cargador_excedente_suficiente
+        from: "off"
+        to: "on"
+        for: {minutes: 3}
+    conditions:
+      - condition: state
+        entity_id: input_boolean.avisos_coche
+        state: "on"
+      - condition: state
+        entity_id: input_select.cargador_modo
+        state: Manual
+      - condition: state
+        entity_id: binary_sensor.ev_en_casa
+        state: "on"
+      - condition: state
+        entity_id: binary_sensor.ev_charging_active
+        state: "off"
+      - condition: template
+        value_template: >-
+          {{ not is_state('sensor.ev_charger_status', 'Charging')
+             and has_value('sensor.ev_battery_level')
+             and states('sensor.ev_battery_level') | float(100) < 80
+             and (this.attributes.last_triggered is none
+                  or as_local(this.attributes.last_triggered).date() != now().date()) }}
+    actions:
+      - action: script.ha_energy_notify
+        data:
+          etiqueta: sol_para_cargar
+          url: /dashboard-cargador/cargador
+          titulo: ☀️ Hay sol para cargar el vehículo
+          mensaje: >-
+            Excedente {{ (states('sensor.cargador_excedente_medio') | float(0) | round(1) | string).replace('.', ',') }} kW
+            (≈ {{ states('sensor.cargador_corriente_objetivo') | int(0) }} A) · vehículo al {{ states('sensor.ev_battery_level') | int }} %.
+            {{ 'Está enchufado: elige «Excedente solar» en el panel Cargador.'
+               if is_state('binary_sensor.cargador_coche_conectado', 'on')
+               else 'Enchúfalo y elige «Excedente solar» en el panel Cargador.' }}
+
+  - id: ha_energy_aviso_temporal
+    alias: Aviso · temporal en la estación
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.weather_station_wind_gust
+        above: 70
+        id: viento
+      - trigger: numeric_state
+        entity_id: sensor.weather_station_rain_10min
+        above: 3
+        id: lluvia
+    conditions:
+      - condition: state
+        entity_id: input_boolean.avisos_tiempo
+        state: "on"
+      - condition: template
+        value_template: >-
+          {{ this.attributes.last_triggered is none
+             or now() - this.attributes.last_triggered > timedelta(hours=3) }}
+    actions:
+      - action: script.ha_energy_notify
+        data:
+          etiqueta: temporal
+          titulo: "{{ 'Racha fuerte' if trigger.id == 'viento' else 'Lluvia intensa' }} en la estación"
+          mensaje: >-
+            Racha {{ states('sensor.weather_station_wind_gust') }} km/h · lluvia {{ states('sensor.weather_station_rain_10min') }} mm en 10 min.
+
+  - id: ha_energy_aviso_helada
+    alias: Aviso · riesgo de helada esta noche
+    mode: single
+    triggers:
+      - trigger: time
+        at: "18:00:00"
+      - trigger: state
+        entity_id: sensor.riesgo_de_helada
+        to: [helada_prevista, riesgo, helada_medida]
+    conditions:
+      - condition: state
+        entity_id: input_boolean.avisos_tiempo
+        state: "on"
+      - condition: time
+        after: "18:00:00"
+        before: "23:30:00"
+      - condition: state
+        entity_id: sensor.riesgo_de_helada
+        state: [helada_prevista, riesgo, helada_medida]
+      - condition: template
+        value_template: >-
+          {{ this.attributes.last_triggered is none
+             or (now() - this.attributes.last_triggered).total_seconds() > 12 * 3600 }}
+    actions:
+      - variables:
+          r: sensor.riesgo_de_helada
+          nivel: "{{ states(r) }}"
+          pm: "{{ state_attr(r, 'prevista_minima') }}"
+          ph: "{{ state_attr(r, 'prevista_hora') }}"
+          mt: "{{ state_attr(r, 'medida_temperatura') }}"
+          ml: "{{ state_attr(r, 'medida_lectura') }}"
+      - action: script.ha_energy_notify
+        data:
+          etiqueta: helada
+          url: /dashboard-meteo/ahora
+          titulo: "{{ 'Helando en la estación' if nivel == 'helada_medida' else ('Helada prevista' if nivel == 'helada_prevista' else 'Riesgo de helada esta noche') }}"
+          mensaje: >-
+            {%- if mt is number -%}Medido en la estación: {{ mt }} °C
+              {%- if ml and as_datetime(ml) %} a las {{ as_local(as_datetime(ml)).strftime('%H:%M') }}{% endif %}
+            {%- else -%}Estación sin datos recientes{%- endif -%}
+            {{ ' · ' }}
+            {%- if pm is number -%}Previsto por Met.no: mín. {{ pm }} °C
+              {%- if ph and as_datetime(ph) %} hacia las {{ as_local(as_datetime(ph)).strftime('%H:%M') }}{% endif %}
+            {%- else -%}sin previsión de Met.no{%- endif -%}.
+            En el valle suele helar con varios grados más de lo previsto.
+
+  - id: ha_energy_aviso_helada_medida
+    alias: Aviso · helada medida en la estación
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.helada_medida
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.avisos_tiempo
+        state: "on"
+      - condition: template
+        value_template: >-
+          {{ this.attributes.last_triggered is none
+             or (now() - this.attributes.last_triggered).total_seconds() > 12 * 3600 }}
+    actions:
+      - variables:
+          b: binary_sensor.helada_medida
+          l: "{{ state_attr(b, 'lectura') }}"
+      - action: script.ha_energy_notify
+        data:
+          etiqueta: helada
+          url: /dashboard-meteo/ahora
+          titulo: Helando en la estación
+          mensaje: >-
+            {{ state_attr(b, 'temperatura') }} °C medidos
+            {%- if l and as_datetime(l) %} a las {{ as_local(as_datetime(l)).strftime('%H:%M') }}{% endif %}
+            (Estación, a 1,5 m; en el suelo puede hacer más frío).
+
+  - id: ha_energy_resumen_energia_ayer
+    alias: Resumen · energía de ayer (08:00)
+    mode: single
+    triggers:
+      - trigger: time
+        at: "08:00:00"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.avisos_resumen
+        state: "on"
+    actions:
+      - variables:
+          s: sensor.energia_foto_de_medianoche
+          hoy: "{{ now().date() | string }}"
+          ayer: "{{ (now().date() - timedelta(days=1)) | string }}"
+          ok: >-
+            {{ states(s) == hoy and state_attr(s, 'fecha_previa') == ayer
+               and is_number(state_attr(s, 'fv')) and is_number(state_attr(s, 'fv_previa'))
+               and is_number(state_attr(s, 'imp')) and is_number(state_attr(s, 'imp_previa'))
+               and is_number(state_attr(s, 'exp')) and is_number(state_attr(s, 'exp_previa')) }}
+      - if: "{{ not ok }}"
+        then:
+          - action: script.ha_energy_notify
+            data:
+              etiqueta: resumen_energia
+              titulo: Resumen de energía no disponible
+              mensaje: >-
+                Faltan las fotos de medianoche de hoy y de ayer (HA parado a las 00:00, Inversor sin datos
+                o paquete recién instalado). Mañana debería llegar completo.
+        else:
+          - variables:
+              fv: "{{ [state_attr(s, 'fv') | float - state_attr(s, 'fv_previa') | float, 0] | max }}"
+              imp: "{{ [state_attr(s, 'imp') | float - state_attr(s, 'imp_previa') | float, 0] | max }}"
+              exp: "{{ [state_attr(s, 'exp') | float - state_attr(s, 'exp_previa') | float, 0] | max }}"
+              cons: "{{ [fv + imp - exp, 0] | max }}"
+              fv_ante: >-
+                {{ (state_attr(s, 'fv_previa') | float - state_attr(s, 'fv_anterior') | float)
+                   if is_number(state_attr(s, 'fv_anterior')) else none }}
+              dia: >-
+                {{ ((state_attr('sensor.lluvia_30_dias', 'dias') or [])
+                    | selectattr('f', 'eq', ayer) | list | first) | default(none) }}
+          - action: script.ha_energy_notify
+            data:
+              etiqueta: resumen_energia
+              url: /ha-energy-solar/energy
+              titulo: >-
+                {% set d = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] %}
+                {% set f = as_datetime(ayer) %}
+                ☀️ Ayer en HA Energy · {{ d[f.weekday()] }} {{ f.strftime('%d/%m') }}
+              mensaje: >-
+                {%- macro n(x, p=1) -%}{{ ('%.' ~ p ~ 'f') | format(x) | replace('.', ',') }}{%- endmacro -%}
+                ☀️ Solar {{ n(fv) }} kWh
+                {%- if fv_ante is not none and fv_ante > 0 %}
+                {%- set dlt = fv - fv_ante %} ({{ '▲' if dlt >= 0 else '▼' }} {{ n(dlt | abs) }} frente a anteayer){% endif %}
+
+                🏠 Consumo {{ n(cons) }} kWh
+
+                🔌 Comprada {{ n(imp) }} kWh · vendida {{ n(exp) }} kWh
+
+                🌿 Autosuficiencia {{ ((cons - imp) / cons * 100) | round(0) | int if cons > 0 else '—' }} %
+                · solar aprovechada {{ ((fv - exp) / fv * 100) | round(0) | int if fv > 0 else '—' }} %
+                {%- if dia %}
+
+                🌦️ Estación {{ n(dia.pp | float(0)) }} mm
+                {%- if dia.tmin is not none and dia.tmax is not none %} · {{ dia.tmin | round(0) | int }}–{{ dia.tmax | round(0) | int }} °C{% endif %}
+                {%- endif %}

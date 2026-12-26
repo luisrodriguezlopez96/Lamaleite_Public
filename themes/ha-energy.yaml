@@ -1,0 +1,61 @@
+HA Energy: &ha_energy
+  ha-card-border-radius: 20px
+  ha-card-border-width: 1px
+  success-color: "#269b6b"
+  warning-color: "#e9a936"
+  error-color: "#d95757"
+  info-color: "#3478d4"
+  energy-solar-color: "#e9a936"
+  energy-grid-consumption-color: "#3478d4"
+  energy-grid-return-color: "#269b6b"
+  modes:
+    light:
+      primary-color: "#3478d4"
+      accent-color: "#e9a936"
+      primary-background-color: "#f2f5f8"
+      lovelace-background: "#f2f5f8"
+      secondary-background-color: "#f8fafc"
+      card-background-color: "#ffffff"
+      ha-card-background: "#ffffff"
+      primary-text-color: "#172536"
+      secondary-text-color: "#718092"
+      divider-color: "#e4eaf0"
+      ha-card-border-color: "#e4eaf0"
+      ha-card-box-shadow: "0 12px 35px rgba(22, 43, 65, 0.065)"
+      app-header-background-color: "#fbfcfe"
+      app-header-text-color: "#172536"
+      sidebar-background-color: "#fbfcfe"
+      sidebar-text-color: "#667585"
+      sidebar-selected-icon-color: "#3478d4"
+      sidebar-selected-text-color: "#3478d4"
+      green-color: "#269b6b"
+      blue-color: "#3478d4"
+      amber-color: "#e9a936"
+      red-color: "#d95757"
+    dark:
+      primary-color: "#5b9be6"
+      accent-color: "#f0b54a"
+      primary-background-color: "#0f1823"
+      lovelace-background: "#0f1823"
+      secondary-background-color: "#16212e"
+      card-background-color: "#18242f"
+      ha-card-background: "#18242f"
+      primary-text-color: "#e6edf3"
+      secondary-text-color: "#9aa8b6"
+      divider-color: "#263443"
+      ha-card-border-color: "#263443"
+      ha-card-box-shadow: none
+      app-header-background-color: "#121c27"
+      app-header-text-color: "#e6edf3"
+      sidebar-background-color: "#121c27"
+      sidebar-text-color: "#9aa8b6"
+      sidebar-selected-icon-color: "#5b9be6"
+      sidebar-selected-text-color: "#5b9be6"
+      green-color: "#3bb581"
+      blue-color: "#5b9be6"
+      amber-color: "#f0b54a"
+      red-color: "#e06b6b"
+
+HA Energy ancho:
+  <<: *ha_energy
+  ha-view-sections-column-max-width: 100vw

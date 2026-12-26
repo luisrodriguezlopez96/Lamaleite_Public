@@ -1,0 +1,52 @@
+# Vista móvil. Ejemplo: sustituye las entidades por las tuyas (docs/entities/mobile.md).
+# Recurso: /local/ha-energy/ha-energy-simple-card.js (Módulo JavaScript).
+views:
+- title: Vista móvil
+  path: mobile
+  icon: mdi:cellphone
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: custom:ha-energy-simple-card
+      entities:
+        modo: input_select.cargador_modo
+        ordenes: input_boolean.cargador_ordenes
+        estado_wallbox: sensor.ev_charger_status
+        potencia: sensor.ev_charger_power
+        conectado: binary_sensor.cargador_coche_conectado
+        diagnostico: sensor.cargador_diagnostico
+        proxima: sensor.cargador_proxima_accion
+        coche_solar: sensor.cargador_coche_solar
+        coche_red: sensor.cargador_coche_red
+        ev_bateria: sensor.ev_battery_level
+        ev_autonomia: sensor.ev_range
+        ev_info: sensor.ev_car
+        ev_conector: sensor.ev_charge_inlet_coupler
+        ev_carga_activa: binary_sensor.ev_charging_active
+        ev_estado_carga: sensor.ev_charging_status
+        fv: sensor.solar_power
+        consumo: sensor.home_consumption
+        red_compra: sensor.red_importando
+        red_venta: sensor.red_exportando
+        fv_hoy: sensor.solar_energy_today
+        consumo_hoy: sensor.home_energy_today
+        compra_hoy: sensor.energia_red_importada_hoy
+        venta_hoy: sensor.energia_red_exportada_hoy
+        coche_solar_hoy: sensor.cargador_solar_hoy
+        temperatura: sensor.weather_station_temperature
+        tiempo: weather.home
+        minima_24h: sensor.minima_prevista_24_h
+        aviso_oficial: binary_sensor.weather_alerts
+        internet: binary_sensor.router_estado_wan
+        red_conexion: sensor.inverter_grid_connection
+      scripts:
+        pausar: script.cargador_pausar
+        reanudar: script.cargador_reanudar
+      navegacion:
+        cargador: /ha-energy-ev/ev
+        energia: /ha-energy-solar/energy
+        coche: /ha-energy-ev/ev
+        tiempo: /ha-energy-weather/weather

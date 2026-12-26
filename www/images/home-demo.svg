@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Ilustración de demostración de una vivienda genérica">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5b8fd0"/><stop offset="1" stop-color="#cfe2f5"/></linearGradient></defs>
+<rect width="1600" height="900" fill="url(#s)"/><rect y="660" width="1600" height="240" fill="#5f8a63"/><rect y="780" width="1600" height="120" fill="#4a5560"/>
+<path d="M420 380 760 150l340 230v40H420z" fill="#47525f"/><rect x="460" y="400" width="600" height="300" fill="#e9e2d2"/>
+<g fill="#1f3a63" stroke="#9fb6d8" stroke-width="3"><path d="M640 270h90l-20 60h-90zM750 270h90l20 60h-90zM605 345h90l-20 55h-90zM715 345h90l15 55h-95z"/></g>
+<g fill="#6b87ab"><rect x="520" y="460" width="110" height="90"/><rect x="890" y="460" width="110" height="90"/></g><rect x="720" y="540" width="90" height="160" fill="#8a6446"/>
+<rect x="1070" y="520" width="36" height="70" rx="8" fill="#2f3b48"/><g fill="#c9d2dc"><path d="M1140 690q10-80 90-85h110q60 5 90 60l50 10q20 5 20 45h-360z"/></g><g fill="#232b35"><circle cx="1215" cy="722" r="34"/><circle cx="1420" cy="722" r="34"/></g>
+<text x="40" y="60" font-family="sans-serif" font-size="34" fill="#fff">DEMOSTRACIÓN · vivienda ficticia</text>
+</svg>

@@ -1,0 +1,165 @@
+# Energía. Ejemplo: sustituye las entidades por las tuyas (docs/entities/energy.md).
+# Recurso: /local/ha-energy/ha-energy-solar-card.js (Módulo JavaScript).
+views:
+- title: Energía
+  path: energy
+  icon: mdi:solar-power
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: custom:ha-energy-solar-card
+      vista: ahora
+      grid_options:
+        columns: full
+      cargador_path: /ha-energy-ev/ev
+      entities:
+        fv: sensor.solar_power
+        cargas: sensor.home_consumption
+        red_compra: sensor.red_importando
+        red_venta: sensor.red_exportando
+        red_signo: sensor.grid_power
+        excedente: sensor.solar_excedente
+        ac: sensor.inverter_active_power
+        fv_dc: sensor.solar_string_power
+        temp: sensor.inverter_temperature
+        coche: sensor.ev_charger_power
+        coche_efectiva: sensor.cargador_potencia_wallbox_efectiva
+        coche_solar: sensor.cargador_coche_solar
+        coche_red: sensor.cargador_coche_red
+        gestor: sensor.cargador_estado
+        coche_solar_hoy: sensor.cargador_solar_hoy
+        coche_red_hoy: sensor.cargador_red_hoy
+        coche_solar_total: sensor.cargador_energia_solar_al_coche
+        coche_red_total: sensor.cargador_energia_de_red_al_coche
+        coche_wallbox_total: sensor.ev_charger_session_energy
+        fv_hoy: sensor.energia_fv_hoy
+        imp_hoy: sensor.energia_red_importada_hoy
+        exp_hoy: sensor.energia_red_exportada_hoy
+        autosuficiencia: sensor.solar_autosuficiencia_hoy
+        autoconsumo: sensor.solar_autoconsumo_hoy
+        monedero: input_number.energy_credit_balance
+        precio: input_number.cargador_precio_red
+        radiacion: sensor.weather_station_solar_radiation
+        estado: sensor.inverter_status
+        conexion: sensor.inverter_grid_connection
+        comunicacion: binary_sensor.inverter_online
+        ems: sensor.inverter_mode
+        fv_diaria: sensor.solar_energy_today
+        cargas_diaria: sensor.home_energy_today
+        imp_diaria: sensor.grid_import_energy_day
+        exp_diaria: sensor.grid_export_energy_day
+        fv_total: sensor.solar_energy_total
+        imp_total: sensor.grid_import_energy_total
+        exp_total: sensor.grid_export_energy_total
+        cargas_total: sensor.home_energy_total
+        fv_1min: sensor.solar_power_1_min
+        compra_1min: sensor.red_importando_1_min
+        venta_1min: sensor.red_exportando_1_min
+        cargas_1min: sensor.home_consumption_1_min
+        ac_1min: sensor.inverter_active_power_1_min
+        temp_1min: sensor.inversor_temperatura_1_min
+    - type: custom:ha-energy-solar-card
+      vista: historico
+      cabecera: false
+      grid_options:
+        columns: full
+      entities:
+        fv: sensor.solar_power
+        cargas: sensor.home_consumption
+        red_compra: sensor.red_importando
+        red_venta: sensor.red_exportando
+        red_signo: sensor.grid_power
+        excedente: sensor.solar_excedente
+        ac: sensor.inverter_active_power
+        fv_dc: sensor.solar_string_power
+        temp: sensor.inverter_temperature
+        coche: sensor.ev_charger_power
+        coche_efectiva: sensor.cargador_potencia_wallbox_efectiva
+        coche_solar: sensor.cargador_coche_solar
+        coche_red: sensor.cargador_coche_red
+        gestor: sensor.cargador_estado
+        coche_solar_hoy: sensor.cargador_solar_hoy
+        coche_red_hoy: sensor.cargador_red_hoy
+        coche_solar_total: sensor.cargador_energia_solar_al_coche
+        coche_red_total: sensor.cargador_energia_de_red_al_coche
+        coche_wallbox_total: sensor.ev_charger_session_energy
+        fv_hoy: sensor.energia_fv_hoy
+        imp_hoy: sensor.energia_red_importada_hoy
+        exp_hoy: sensor.energia_red_exportada_hoy
+        autosuficiencia: sensor.solar_autosuficiencia_hoy
+        autoconsumo: sensor.solar_autoconsumo_hoy
+        monedero: input_number.energy_credit_balance
+        precio: input_number.cargador_precio_red
+        radiacion: sensor.weather_station_solar_radiation
+        estado: sensor.inverter_status
+        conexion: sensor.inverter_grid_connection
+        comunicacion: binary_sensor.inverter_online
+        ems: sensor.inverter_mode
+        fv_diaria: sensor.solar_energy_today
+        cargas_diaria: sensor.home_energy_today
+        imp_diaria: sensor.grid_import_energy_day
+        exp_diaria: sensor.grid_export_energy_day
+        fv_total: sensor.solar_energy_total
+        imp_total: sensor.grid_import_energy_total
+        exp_total: sensor.grid_export_energy_total
+        cargas_total: sensor.home_energy_total
+        fv_1min: sensor.solar_power_1_min
+        compra_1min: sensor.red_importando_1_min
+        venta_1min: sensor.red_exportando_1_min
+        cargas_1min: sensor.home_consumption_1_min
+        ac_1min: sensor.inverter_active_power_1_min
+        temp_1min: sensor.inversor_temperatura_1_min
+    - type: custom:ha-energy-solar-card
+      vista: inversor
+      cabecera: false
+      grid_options:
+        columns: full
+      entities:
+        fv: sensor.solar_power
+        cargas: sensor.home_consumption
+        red_compra: sensor.red_importando
+        red_venta: sensor.red_exportando
+        red_signo: sensor.grid_power
+        excedente: sensor.solar_excedente
+        ac: sensor.inverter_active_power
+        fv_dc: sensor.solar_string_power
+        temp: sensor.inverter_temperature
+        coche: sensor.ev_charger_power
+        coche_efectiva: sensor.cargador_potencia_wallbox_efectiva
+        coche_solar: sensor.cargador_coche_solar
+        coche_red: sensor.cargador_coche_red
+        gestor: sensor.cargador_estado
+        coche_solar_hoy: sensor.cargador_solar_hoy
+        coche_red_hoy: sensor.cargador_red_hoy
+        coche_solar_total: sensor.cargador_energia_solar_al_coche
+        coche_red_total: sensor.cargador_energia_de_red_al_coche
+        coche_wallbox_total: sensor.ev_charger_session_energy
+        fv_hoy: sensor.energia_fv_hoy
+        imp_hoy: sensor.energia_red_importada_hoy
+        exp_hoy: sensor.energia_red_exportada_hoy
+        autosuficiencia: sensor.solar_autosuficiencia_hoy
+        autoconsumo: sensor.solar_autoconsumo_hoy
+        monedero: input_number.energy_credit_balance
+        precio: input_number.cargador_precio_red
+        radiacion: sensor.weather_station_solar_radiation
+        estado: sensor.inverter_status
+        conexion: sensor.inverter_grid_connection
+        comunicacion: binary_sensor.inverter_online
+        ems: sensor.inverter_mode
+        fv_diaria: sensor.solar_energy_today
+        cargas_diaria: sensor.home_energy_today
+        imp_diaria: sensor.grid_import_energy_day
+        exp_diaria: sensor.grid_export_energy_day
+        fv_total: sensor.solar_energy_total
+        imp_total: sensor.grid_import_energy_total
+        exp_total: sensor.grid_export_energy_total
+        cargas_total: sensor.home_energy_total
+        fv_1min: sensor.solar_power_1_min
+        compra_1min: sensor.red_importando_1_min
+        venta_1min: sensor.red_exportando_1_min
+        cargas_1min: sensor.home_consumption_1_min
+        ac_1min: sensor.inverter_active_power_1_min
+        temp_1min: sensor.inversor_temperatura_1_min

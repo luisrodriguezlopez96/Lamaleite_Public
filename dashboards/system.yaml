@@ -1,0 +1,16 @@
+# Monitorización del sistema, solo con tarjetas estándar. Requiere packages/system.yaml y, para las
+# entidades system_monitor, la integración System Monitor. Ajusta los identificadores a los tuyos.
+views:
+  - title: Sistema
+    path: system
+    icon: mdi:server
+    cards:
+      - type: entities
+        title: Base de datos
+        entities: [sensor.bd_tamano, sensor.bd_filas_totales, sensor.bd_filas_ultima_hora]
+      - type: entities
+        title: Equipo
+        entities: [sensor.system_monitor_processor_use, sensor.system_monitor_memory_usage, sensor.system_monitor_disk_usage]
+      - type: entities
+        title: Copias de seguridad
+        entities: [sensor.backup_last_successful_automatic_backup, sensor.backup_next_scheduled_automatic_backup, sensor.backup_backup_manager_state]

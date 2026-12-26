@@ -1,0 +1,128 @@
+# Recarga del vehículo eléctrico. Ejemplo: sustituye las entidades por las tuyas (docs/entities/ev-charging.md).
+# Recurso: /local/ha-energy/ha-energy-ev-charger-card.js (Módulo JavaScript).
+views:
+- title: Recarga del vehículo eléctrico
+  path: ev-charging
+  icon: mdi:ev-station
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: custom:ha-energy-ev-charger-card
+      grid_options:
+        columns: full
+      entities:
+        modo: input_select.cargador_modo
+        ordenes: input_boolean.cargador_ordenes
+        corriente_manual: input_number.cargador_corriente_manual
+        precio: input_number.cargador_precio_red
+        estado_wallbox: sensor.ev_charger_status
+        potencia: sensor.ev_charger_power
+        coche_efectiva: sensor.cargador_potencia_wallbox_efectiva
+        consigna: number.ev_charger_max_current
+        energia_anadida: sensor.ev_charger_session_energy
+        energia_red_wallbox: sensor.ev_charger_session_grid_energy
+        coste_wallbox: sensor.ev_charger_session_cost
+        conectado: binary_sensor.cargador_coche_conectado
+        coche: sensor.cargador_coche
+        estado: sensor.cargador_estado
+        diagnostico: sensor.cargador_diagnostico
+        decision: sensor.cargador_decision
+        proxima: sensor.cargador_proxima_accion
+        objetivo: sensor.cargador_corriente_objetivo
+        ultima_orden: sensor.cargador_ultima_orden
+        fv: sensor.solar_power
+        red_compra: sensor.red_importando
+        red_venta: sensor.red_exportando
+        excedente_medio: sensor.cargador_excedente_medio
+        estabilizacion: input_number.cargador_estabilizacion
+        excedente_suficiente: binary_sensor.cargador_excedente_suficiente
+        excedente_mixto: binary_sensor.cargador_excedente_mixto
+        coche_solar: sensor.cargador_coche_solar
+        coche_red: sensor.cargador_coche_red
+        sesion_solar: sensor.cargador_sesion_solar
+        sesion_red: sensor.cargador_sesion_red
+        sesion_coste: sensor.cargador_sesion_coste
+        sesion_ahorro: sensor.cargador_sesion_ahorro_solar
+        sesion_inicio: sensor.cargador_sesion_inicio
+        solar_hoy: sensor.cargador_solar_hoy
+        red_hoy: sensor.cargador_red_hoy
+        solar_mes: sensor.cargador_solar_mes
+        red_mes: sensor.cargador_red_mes
+        historial: sensor.cargador_historial_de_cargas
+        ev_bateria: sensor.ev_battery_level
+        ev_autonomia: sensor.ev_range
+        ev_estado_carga: sensor.ev_charging_status
+      scripts:
+        pausar: script.cargador_pausar
+        reanudar: script.cargador_reanudar
+    - type: custom:ha-energy-ev-charger-graficas-card
+      grid_options:
+        columns: full
+      dias_historial: 10
+      entities:
+        red_compra_1min: sensor.red_importando_1_min
+        red_venta_1min: sensor.red_exportando_1_min
+        excedente_1min: sensor.cargador_excedente_medio_1_min
+        potencia: sensor.ev_charger_power
+        consigna: number.ev_charger_max_current
+        objetivo: sensor.cargador_corriente_objetivo
+        ultima_orden: sensor.cargador_ultima_orden
+        energia_anadida: sensor.ev_charger_session_energy
+        coste_wallbox: sensor.ev_charger_session_cost
+        modo: input_select.cargador_modo
+        ordenes: input_boolean.cargador_ordenes
+        estado_wallbox: sensor.ev_charger_status
+        cerradura: lock.ev_charger
+        diagnostico: sensor.cargador_diagnostico
+        sc_carga_rapida: script.cargador_carga_rapida
+        sc_preparar_solar: script.cargador_preparar_solar
+        sc_aplicar_manual: script.cargador_aplicar_manual
+        sc_pausar: script.cargador_pausar
+        sc_reanudar: script.cargador_reanudar
+    - type: custom:ha-energy-ev-charger-ajustes-card
+      grid_options:
+        columns: full
+      entities:
+        fases: input_select.cargador_fases
+        corriente_maxima: input_number.cargador_corriente_maxima
+        compra_maxima: input_number.cargador_compra_maxima_red
+        red_excedida: binary_sensor.cargador_red_excedida
+        potencia_maxima_wallbox: sensor.ev_charger_max_available
+        consigna: number.ev_charger_max_current
+        objetivo: sensor.cargador_corriente_objetivo
+        reserva: input_number.cargador_reserva
+        histeresis: input_number.cargador_histeresis
+        estabilizacion: input_number.cargador_estabilizacion
+        umbral_mixto: input_number.cargador_umbral_mixto
+        umbral_mixto_parada: input_number.cargador_umbral_mixto_parada
+        precio: input_number.cargador_precio_red
+        excedente_medio: sensor.cargador_excedente_medio
+        modo: input_select.cargador_modo
+        ordenes: input_boolean.cargador_ordenes
+        aut_regulador: automation.cargador_regular_la_corriente_con_el_excedente
+        aut_modo: automation.cargador_aplicar_el_modo_elegido
+        aut_gestor: automation.cargador_arrancar_parar_y_bloquear
+        aut_fuentes: automation.cargador_aviso_de_fuente_sin_datos
+        aut_avisos: automation.cargador_avisos_al_movil
+        silenciar: input_boolean.cargador_avisos_silenciar
+        sc_carga_rapida: script.cargador_carga_rapida
+        sc_preparar_solar: script.cargador_preparar_solar
+        sc_aplicar_manual: script.cargador_aplicar_manual
+        sc_pausar: script.cargador_pausar
+        sc_reanudar: script.cargador_reanudar
+        cerradura: lock.ev_charger
+        energia_solar_total: sensor.cargador_energia_solar_al_coche
+        energia_red_total: sensor.cargador_energia_de_red_al_coche
+        ultima_orden: sensor.cargador_ultima_orden
+        diagnostico: sensor.cargador_diagnostico
+        estado: sensor.cargador_estado
+        decision: sensor.cargador_decision
+        proxima: sensor.cargador_proxima_accion
+        eco_smart: select.ev_charger_solar_mode
+        wb_potencia: sensor.ev_charger_power
+        estado_wallbox: sensor.ev_charger_status
+        sig_red: sensor.grid_power
+        sig_fv: sensor.solar_power

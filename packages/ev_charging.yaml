@@ -1,0 +1,1402 @@
+# Gestión de carga del vehículo eléctrico. ACTÚA SOBRE UN EQUIPO FÍSICO. Requiere energy.yaml y notifications.yaml.
+# Lee docs/security.md antes de activarlo. Empieza con input_boolean.cargador_ordenes apagado (solo observa).
+
+input_select:
+  cargador_modo:
+    name: Cargador · modo
+    icon: mdi:ev-station
+    options:
+      - Manual
+      - Carga rápida
+      - Excedente solar
+      - Solar + red
+  cargador_fases:
+    name: Cargador · fases de la instalación
+    icon: mdi:sine-wave
+    options:
+      - Sin confirmar
+      - Monofásica
+      - Trifásica
+
+input_boolean:
+  cargador_ordenes:
+    name: Cargador · permitir órdenes al Wallbox
+    icon: mdi:shield-key-outline
+  cargador_avisos_silenciar:
+    name: Cargador · silenciar avisos al móvil
+    icon: mdi:bell-off-outline
+
+input_number:
+  ev_capacidad_bateria:
+    name: Capacidad útil de la batería del vehículo
+    min: 0
+    max: 250
+    step: 0.1
+    unit_of_measurement: kWh
+    mode: box
+  cargador_corriente_maxima:
+    name: Cargador · corriente máxima permitida
+    icon: mdi:current-ac
+    unit_of_measurement: A
+    min: 6
+    max: 32
+    step: 1
+    mode: box
+  cargador_reserva:
+    name: Cargador · reserva de potencia
+    icon: mdi:shield-half-full
+    unit_of_measurement: kW
+    min: 0.1
+    max: 1.5
+    step: 0.05
+    mode: box
+  cargador_histeresis:
+    name: Cargador · histéresis
+    icon: mdi:arrow-expand-vertical
+    unit_of_measurement: A
+    min: 1
+    max: 4
+    step: 1
+    mode: box
+  cargador_estabilizacion:
+    name: Cargador · tiempo de estabilización
+    icon: mdi:timer-sand
+    unit_of_measurement: min
+    min: 3
+    max: 15
+    step: 1
+    mode: box
+  cargador_umbral_mixto:
+    name: Cargador · exportación para arrancar «Solar + red»
+    icon: mdi:transmission-tower-export
+    unit_of_measurement: kW
+    min: 0.1
+    max: 1.5
+    step: 0.05
+    mode: box
+  cargador_precio_red:
+    name: Cargador · precio de la electricidad de red
+    icon: mdi:currency-eur
+    unit_of_measurement: €/kWh
+    min: 0
+    max: 1
+    step: 0.001
+    mode: box
+  cargador_umbral_mixto_parada:
+    name: Cargador · excedente para parar «Solar + red»
+    icon: mdi:transmission-tower-off
+    unit_of_measurement: kW
+    min: 0
+    max: 1.4
+    step: 0.05
+    mode: box
+  cargador_compra_maxima_red:
+    name: Cargador · compra máxima de la red
+    icon: mdi:transmission-tower-import
+    unit_of_measurement: kW
+    min: 1
+    max: 15
+    step: 0.1
+    mode: box
+  cargador_corriente_manual:
+    name: Cargador · corriente en Manual
+    icon: mdi:speedometer
+    unit_of_measurement: A
+    min: 6
+    max: 32
+    step: 1
+    mode: slider
+
+sensor:
+  - platform: statistics
+    name: Cargador excedente medio
+    unique_id: ha_energy_cargador_excedente_medio
+    entity_id: sensor.cargador_excedente_disponible
+    state_characteristic: mean
+    max_age: {minutes: 2}
+    sampling_size: 200
+    precision: 2
+
+  - platform: integration
+    name: Cargador energia solar al coche
+    unique_id: ha_energy_cargador_energia_solar
+    source: sensor.cargador_coche_solar
+    method: left
+    round: 3
+    max_sub_interval: {minutes: 1}
+  - platform: integration
+    name: Cargador energia de red al coche
+    unique_id: ha_energy_cargador_energia_red
+    source: sensor.cargador_coche_red
+    method: left
+    round: 3
+    max_sub_interval: {minutes: 1}
+
+utility_meter:
+  cargador_solar_hoy:
+    name: Cargador solar hoy
+    source: sensor.cargador_energia_solar_al_coche
+    cycle: daily
+  cargador_red_hoy:
+    name: Cargador red hoy
+    source: sensor.cargador_energia_de_red_al_coche
+    cycle: daily
+  cargador_solar_mes:
+    name: Cargador solar mes
+    source: sensor.cargador_energia_solar_al_coche
+    cycle: monthly
+  cargador_red_mes:
+    name: Cargador red mes
+    source: sensor.cargador_energia_de_red_al_coche
+    cycle: monthly
+
+template:
+  - sensor:
+      - name: Cargador coche
+        unique_id: ha_energy_cargador_coche
+        availability: "{{ has_value('binary_sensor.cargador_coche_conectado') }}"
+        state: >-
+          {% if is_state('binary_sensor.cargador_coche_conectado', 'off') %}Sin coche
+          {%- elif is_state('binary_sensor.ev_en_casa', 'off') %}Otro coche
+          {%- else %}vehículo{% endif %}
+
+  - sensor:
+      - name: Cargador diagnostico
+        unique_id: ha_energy_cargador_diagnostico
+        icon: mdi:stethoscope
+        state: >
+          {% set wbp = 'sensor.ev_charger_power' %}
+          {% set wbs = 'sensor.ev_charger_status' %}
+          {% set wbi = 'number.ev_charger_max_current' %}
+          {% set f = namespace(l=[]) %}
+          {% if states.number.ev_charger_max_current is none %}
+            {% set f.l = f.l + ['Wallbox sin configurar (entity_id pendientes)'] %}
+          {% else %}
+            {% set p = states.sensor.ev_charger_power %}
+            {% if not has_value(wbp) %}{% set f.l = f.l + ['Wallbox: potencia sin datos'] %}
+            {% elif state_attr(wbp, 'unit_of_measurement') != 'kW' %}{% set f.l = f.l + ['Wallbox: la potencia no está en kW'] %}
+            {% elif (now() - p.last_reported).total_seconds() > 300 %}{% set f.l = f.l + ['Wallbox: potencia sin actualizar desde hace más de 5 min'] %}
+            {% endif %}
+            {% if not has_value(wbs) or states(wbs) in ['Unknown', 'Error', 'Updating'] %}
+              {% set f.l = f.l + ['Wallbox: estado ' ~ states(wbs)] %}
+            {% endif %}
+            {% if not has_value(wbi) or not is_number(state_attr(wbi, 'max')) %}
+              {% set f.l = f.l + ['Wallbox: consigna de corriente no disponible'] %}
+            {% endif %}
+          {% endif %}
+          
+          {% set red = states.sensor.grid_power %}
+          {% set fv = states.sensor.solar_power %}
+          {% if not (has_value('sensor.grid_power')
+                     and has_value('sensor.red_importando') and has_value('sensor.red_exportando')) %}
+            {% set f.l = f.l + ['Red (Inversor) sin datos'] %}
+          {% elif (now() - red.last_reported).total_seconds() > 120 %}
+            {% set f.l = f.l + ['Inversor: potencia de red sin actualizar desde hace más de 2 min'] %}
+          {% endif %}
+          {% if not has_value('sensor.solar_power') %}
+            {% set f.l = f.l + ['FV (Inversor) sin datos'] %}
+          {% elif (now() - fv.last_reported).total_seconds() > 120 %}
+            {% set f.l = f.l + ['Inversor: potencia FV sin actualizar desde hace más de 2 min'] %}
+          {% elif states('sensor.red_exportando') | float(0) > states('sensor.solar_power') | float(0) + 0.3 %}
+            {% set f.l = f.l + ['Exportación mayor que la FV: revisar el signo de red'] %}
+          {% endif %}
+          {% if is_state('input_select.cargador_fases', 'Sin confirmar') or not has_value('input_select.cargador_fases') %}
+            {% set f.l = f.l + ['Fases de la instalación sin confirmar'] %}
+          {% endif %}
+          {{ (f.l | join(' · ') if f.l else 'OK')[:250] }}
+
+      - name: Cargador potencia Wallbox efectiva
+        unique_id: ha_energy_cargador_potencia_wallbox_efectiva
+        icon: mdi:ev-station
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        availability: >
+          {% set wbp = 'sensor.ev_charger_power' %}
+          {{ has_value(wbp) and state_attr(wbp, 'unit_of_measurement') == 'kW'
+             and has_value('sensor.ev_charger_status') }}
+        state: >
+          {% set p = states.sensor.ev_charger_power %}
+          {% set st = states('sensor.ev_charger_status') %}
+          {% set o = states.sensor.cargador_ultima_orden %}
+          {% set t = as_datetime(o.state) if o is not none and o.state not in ['unknown', 'unavailable'] else none %}
+          {% set n = 3 if is_state('input_select.cargador_fases', 'Trifásica') else 1 %}
+          {% set reciente = t is not none and (now() - t).total_seconds() < 300 and p.last_changed < t %}
+          {% set acc = o.attributes.accion if reciente else none %}
+          {% set kw = (o.attributes.amperios | int(6) * 230 * n / 1000) if reciente else 0 %}
+          {% if acc == 'parar' %}0
+          {% elif acc == 'cargar' or (acc == 'consigna' and st == 'Charging') %}{{ kw | round(2) }}
+          {% elif st != 'Charging' %}0
+          {% else %}{{ [p.state | float(0), 0] | max }}{% endif %}
+        attributes:
+          medida_kw: "{{ states('sensor.ev_charger_power') | float(none) }}"
+          estimada: >
+            {% set p = states.sensor.ev_charger_power %}
+            {% set o = states.sensor.cargador_ultima_orden %}
+            {% set t = as_datetime(o.state) if o is not none and o.state not in ['unknown', 'unavailable'] else none %}
+            {% set r = t is not none and p is not none and (now() - t).total_seconds() < 300 and p.last_changed < t %}
+            {{ r and (o.attributes.accion in ['parar', 'cargar']
+                      or (o.attributes.accion == 'consigna'
+                          and is_state('sensor.ev_charger_status', 'Charging'))) }}
+
+      - name: Cargador excedente disponible
+        unique_id: ha_energy_cargador_excedente_disponible
+        icon: mdi:solar-power-variant
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        availability: >
+          {% set wbp = 'sensor.ev_charger_power' %}
+          {% set p = states.sensor.ev_charger_power %}
+          {% set red = states.sensor.grid_power %}
+          {{ has_value('sensor.red_importando') and has_value('sensor.red_exportando')
+             and has_value('sensor.grid_power')
+             and (now() - red.last_reported).total_seconds() <= 120
+             and has_value(wbp) and state_attr(wbp, 'unit_of_measurement') == 'kW'
+             and (now() - p.last_reported).total_seconds() <= 300
+             and has_value('sensor.cargador_potencia_wallbox_efectiva') }}
+        state: >
+          {{ (states('sensor.red_exportando') | float - states('sensor.red_importando') | float
+              + states('sensor.cargador_potencia_wallbox_efectiva') | float) | round(2) }}
+
+      - name: Cargador corriente objetivo
+        unique_id: ha_energy_cargador_corriente_objetivo
+        icon: mdi:current-ac
+        unit_of_measurement: A
+        state_class: measurement
+        availability: >
+          {% set wbi = 'number.ev_charger_max_current' %}
+          {{ has_value('sensor.cargador_excedente_medio')
+             and states('input_select.cargador_fases') in ['Monofásica', 'Trifásica']
+             and has_value(wbi) and is_number(state_attr(wbi, 'max'))
+             and has_value('input_number.cargador_corriente_maxima')
+             and has_value('input_number.cargador_reserva')
+             and has_value('input_number.cargador_compra_maxima_red') }}
+        state: >
+          {% set v = 230 %}
+          {% set n = 3 if is_state('input_select.cargador_fases', 'Trifásica') else 1 %}
+          {% set maxef = [states('input_number.cargador_corriente_maxima') | int,
+                          state_attr('number.ev_charger_max_current', 'max') | int] | min %}
+          {% set e = states('sensor.cargador_excedente_medio') | float %}
+          {% set ei = states('sensor.cargador_excedente_disponible') %}
+          {% set el = [e, ei | float] | min if is_number(ei) else e %}
+          {% set lim = ((states('input_number.cargador_compra_maxima_red') | float + el) * 1000 / (v * n)) | round(0, 'floor') | int %}
+          {% if is_state('input_select.cargador_modo', 'Carga rápida') %}
+            {% set raw = maxef %}
+          {% elif is_state('input_select.cargador_modo', 'Manual') %}
+            {% set raw = states('input_number.cargador_corriente_manual') | int(6) %}
+          {% elif is_state('input_select.cargador_modo', 'Solar + red') %}
+            {% set raw = ((e - 0.05) * 1000 / (v * n)) | round(0, 'ceil') | int %}
+          {% else %}
+            {% set raw = ((e - states('input_number.cargador_reserva') | float) * 1000 / (v * n)) | round(0, 'floor') | int %}
+          {% endif %}
+          {{ [[[raw, lim] | min, 0] | max, maxef] | min }}
+        attributes:
+          limite_red_a: >
+            {% set n = 3 if is_state('input_select.cargador_fases', 'Trifásica') else 1 %}
+            {% set e = states('sensor.cargador_excedente_medio') | float(0) %}
+            {% set ei = states('sensor.cargador_excedente_disponible') %}
+            {% set el = [e, ei | float] | min if is_number(ei) else e %}
+            {{ ((states('input_number.cargador_compra_maxima_red') | float(0) + el) * 1000 / (230 * n)) | round(0, 'floor') | int }}
+          compra_maxima_kw: "{{ states('input_number.cargador_compra_maxima_red') | float(0) }}"
+          redondeo: "{{ 'arriba' if is_state('input_select.cargador_modo', 'Solar + red') else 'abajo' }}"
+          tension_v: "{{ 230 }}"
+          fases: "{{ 3 if is_state('input_select.cargador_fases', 'Trifásica') else 1 }}"
+          maximo_a: >
+            {{ [states('input_number.cargador_corriente_maxima') | int(6),
+                state_attr('number.ev_charger_max_current', 'max') | int(6)] | min }}
+          potencia_minima_kw: >
+            {% set n = 3 if is_state('input_select.cargador_fases', 'Trifásica') else 1 %}
+            {{ (6 * 230 * n / 1000 + states('input_number.cargador_reserva') | float(0)) | round(2) }}
+          potencia_reanudar_kw: >
+            {% set n = 3 if is_state('input_select.cargador_fases', 'Trifásica') else 1 %}
+            {{ ((6 + states('input_number.cargador_histeresis') | int(1)) * 230 * n / 1000
+                + states('input_number.cargador_reserva') | float(0)) | round(2) }}
+
+      - name: Cargador estado
+        unique_id: ha_energy_cargador_estado
+        icon: mdi:ev-station
+        state: >
+          {% set modo = states('input_select.cargador_modo') %}
+          {% set diag = states('sensor.cargador_diagnostico') %}
+          {% set st = states('sensor.ev_charger_status') %}
+          {% if modo not in ['Carga rápida', 'Excedente solar', 'Solar + red'] %}Manual
+          {% elif modo == 'Carga rápida' %}{{ 'Detenido' if 'Wallbox' in diag
+                                             else ('Observación' if is_state('input_boolean.cargador_ordenes', 'off')
+                                             else 'Carga rápida') }}
+          {% elif diag != 'OK' %}Detenido
+          {% elif is_state('input_boolean.cargador_ordenes', 'off') %}Observación
+          {% elif st != 'Charging' %}{{ 'Solar · coche sin cargar' if is_state('binary_sensor.cargador_coche_conectado', 'on')
+                                       else 'Solar · sin coche' }}
+          {% elif is_state('binary_sensor.cargador_excedente_suficiente' if modo == 'Excedente solar'
+                           else 'binary_sensor.cargador_excedente_mixto', 'on') %}Solar · regulando
+          {% else %}Solar · excedente insuficiente
+          {% endif %}
+        attributes:
+          motivo: "{{ states('sensor.cargador_diagnostico') if not is_state('sensor.cargador_diagnostico', 'OK') else '' }}"
+          wallbox: >
+            {% set m = {'Charging': 'Cargando', 'Discharging': 'Descargando', 'Paused': 'En pausa',
+                        'Scheduled': 'Programada', 'Waiting for car demand': 'Esperando al coche',
+                        'Waiting': 'En espera', 'Disconnected': 'Desconectado', 'Error': 'Error',
+                        'Ready': 'Listo, sin coche', 'Locked': 'Bloqueado', 'Locked, car connected': 'Bloqueado, coche conectado',
+                        'Updating': 'Actualizando', 'Waiting in queue by Power Sharing': 'En cola (Power Sharing)',
+                        'Waiting in queue by Power Boost': 'En cola (Power Boost)', 'Waiting MID failed': 'Fallo MID',
+                        'Waiting MID safety margin exceeded': 'Margen MID superado',
+                        'Waiting in queue by Eco-Smart': 'En cola (Eco-Smart)', 'Unknown': 'Desconocido'} %}
+            {% set s = states('sensor.ev_charger_status') %}
+            {{ m.get(s, s) if has_value('sensor.ev_charger_status') else 'Sin datos' }}
+
+      - name: Cargador decision
+        unique_id: ha_energy_cargador_decision
+        icon: mdi:head-cog-outline
+        state: >
+          {% set modo = states('input_select.cargador_modo') %}
+          {% set diag = states('sensor.cargador_diagnostico') %}
+          {% set crudo = 'binary_sensor.cargador_excedente_suficiente' if modo == 'Excedente solar'
+                         else 'binary_sensor.cargador_excedente_mixto' %}
+          {% set cab = 'binary_sensor.cargador_red_cabe' %}
+          {% set exc = 'binary_sensor.cargador_red_excedida' %}
+          {% set estab = states('input_number.cargador_estabilizacion') | int(3) * 60 %}
+          {% set cargando = is_state('sensor.ev_charger_status', 'Charging') %}
+          {% set exceso = is_state(exc, 'on') and (now() - (expand(exc) | first).last_changed).total_seconds() >= 120
+                          and states('number.ev_charger_max_current') | int(99) <= 6 %}
+          
+          {% set rs = states.sensor.grid_power %}
+          {% set red_fiable = rs is not none and has_value('sensor.grid_power')
+                              and has_value('sensor.red_importando') and (now() - rs.last_reported).total_seconds() <= 120 %}
+          {% set cabe = red_fiable and is_state(cab, 'on') and is_state(exc, 'off')
+                        and (now() - (expand(cab) | first).last_changed).total_seconds() >= estab %}
+          {% if modo not in ['Manual', 'Carga rápida', 'Excedente solar', 'Solar + red']
+                or is_state('input_boolean.cargador_ordenes', 'off') %}manual
+          {% elif modo == 'Manual' %}
+            {%- set o = states.sensor.cargador_ultima_orden %}
+            {%- set por_red = o is not none and o.attributes.accion == 'parar' and o.attributes.origen == 'red' %}
+            {%- if exceso %}parar
+            {%- elif this.state in ['parar', 'cargar'] and por_red and not cargando
+                  and is_state('binary_sensor.cargador_coche_conectado', 'on') %}{{ 'cargar' if cabe else 'parar' }}
+            {%- else %}manual{% endif %}
+          {% elif not has_value('sensor.cargador_diagnostico') or 'Wallbox' in diag %}sin_datos
+          {% elif modo == 'Carga rápida' %}
+            
+            {%- set o = states.sensor.cargador_ultima_orden %}
+            {%- set pausa_red = o is not none and o.attributes.accion == 'parar' and o.attributes.origen == 'red'
+                                and is_state('sensor.ev_charger_status', 'Paused') %}
+            {%- if exceso %}parar
+            {%- elif cargando or cabe %}cargar
+            {%- elif pausa_red or this.state == 'parar' %}parar
+            {%- elif not has_value(cab) %}cargar
+            {%- else %}esperando{% endif %}
+          {% elif diag != 'OK' %}sin_datos
+          {% elif modo == 'Solar + red' and exceso %}parar
+          
+          {% elif modo == 'Solar + red' and not cargando and not cabe %}{{ 'parar' if this.state == 'parar' else 'esperando' }}
+          {% elif not has_value(crudo) %}esperando
+          {% else %}
+            {%- set t = (now() - (expand(crudo) | first).last_changed).total_seconds() %}
+            {%- if t >= states('input_number.cargador_estabilizacion') | int(3) * 60 %}{{ 'cargar' if is_state(crudo, 'on') else 'parar' }}
+            {%- elif this.state in ['cargar', 'parar'] %}{{ this.state }}
+            {%- else %}esperando{% endif %}
+          {% endif %}
+        attributes:
+          motivo: >
+            {% set modo = states('input_select.cargador_modo') %}
+            {% set diag = states('sensor.cargador_diagnostico') %}
+            {% set e = states('sensor.cargador_excedente_medio') %}
+            {% set fv = states('sensor.solar_power') %}
+            {% set ek = ('%.2f' | format(e | float)).replace('.', ',') ~ ' kW' if is_number(e) else 'sin dato' %}
+            
+            {% if is_number(e) and is_number(fv) %}{% set ek = 'sol ' ~ ('%.2f' | format(fv | float)).replace('.', ',')
+                 ~ ' − casa ' ~ ('%.2f' | format([fv | float - e | float, 0] | max)).replace('.', ',')
+                 ~ ' = sobran ' ~ ek %}{% endif %}
+            {% set r = state_attr('sensor.cargador_corriente_objetivo', 'potencia_reanudar_kw') %}
+            {% set m = state_attr('sensor.cargador_corriente_objetivo', 'potencia_minima_kw') %}
+            {% set u = states('input_number.cargador_umbral_mixto') %}
+            {% set f = '%.2f' %}
+            {% if is_state('input_boolean.cargador_ordenes', 'off') %}Observación: «Permitir órdenes» está apagado
+            {% elif modo == 'Manual' %}{% set c = state_attr('sensor.cargador_corriente_objetivo', 'compra_maxima_kw') | float(0) %}
+              {% set ck = ('%.1f' | format(c)).replace('.', ',') %}{% set d = this.state %}
+              {% set el = states('input_number.cargador_corriente_manual') | int(6) %}
+              {% set ob = [states('sensor.cargador_corriente_objetivo') | int(6), 6] | max if has_value('sensor.cargador_corriente_objetivo') else 6 %}
+              {% if d == 'parar' %}Manual: a 6 A se compran más de {{ ck }} kW; pausa hasta que vuelvan a caber 6 A
+              {%- elif d == 'cargar' %}Manual: ya caben 6 A sin pasar de {{ ck }} kW; reanuda la carga
+              {%- elif not has_value('sensor.cargador_corriente_objetivo') %}Manual: {{ el }} A elegidos, 6 A sin datos de la red
+              {%- elif ob < el %}Manual: {{ el }} A elegidos, {{ ob }} A para no comprar más de {{ ck }} kW
+              {%- else %}Manual: {{ el }} A sin comprar más de {{ ck }} kW · arranca y para con los botones{% endif %}
+            {% elif modo not in ['Carga rápida', 'Excedente solar', 'Solar + red'] %}Modo {{ modo }}: el gestor no actúa
+            {% elif not has_value('sensor.cargador_diagnostico') or 'Wallbox' in diag %}Wallbox sin datos: el gestor no actúa
+            {% elif modo == 'Carga rápida' %}{% set c = state_attr('sensor.cargador_corriente_objetivo', 'compra_maxima_kw') %}
+              {% if has_value('sensor.cargador_corriente_objetivo') %}Carga rápida: {{ states('sensor.cargador_corriente_objetivo') | int(0) }} A 
+              sin comprar más de {{ ('%.1f' | format(c | float(0))).replace('.', ',') }} kW{% else %}Carga rápida a 6 A: sin datos de la red{% endif %}
+            {% elif diag != 'OK' %}Gestor detenido: {{ diag }}
+            {% elif modo == 'Excedente solar' %}{{ ek[:1] | upper }}{{ ek[1:] }} · arranca con {{ (f | format(r | float(0))).replace('.', ',') }} kW 
+              y para por debajo de {{ (f | format(m | float(0))).replace('.', ',') }} kW
+            {% else %}{% set up = states('input_number.cargador_umbral_mixto_parada') %}{{ ek[:1] | upper }}{{ ek[1:] }} · arranca con {{ (f | format(u | float(0))).replace('.', ',') }} kW 
+              y para por debajo de {{ (f | format(up | float(0))).replace('.', ',') }} kW
+            {% endif %}
+
+      - name: Cargador margen
+        unique_id: ha_energy_cargador_margen
+        icon: mdi:plus-minus-variant
+        unit_of_measurement: kW
+        state_class: measurement
+        availability: >
+          {{ is_state('input_select.cargador_modo', ['Excedente solar', 'Solar + red'])
+             and has_value('sensor.cargador_excedente_medio')
+             and has_value('input_number.cargador_umbral_mixto') and has_value('input_number.cargador_umbral_mixto_parada')
+             and state_attr('sensor.cargador_corriente_objetivo', 'potencia_reanudar_kw') is not none }}
+        state: >
+          {% set o = 'sensor.cargador_corriente_objetivo' %}
+          {% set on = states('input_number.cargador_umbral_mixto') | float(0) %}
+          {% set cargando = is_state('sensor.ev_charger_status', 'Charging') %}
+          {% if is_state('input_select.cargador_modo', 'Excedente solar') %}
+            {% set u = state_attr(o, 'potencia_minima_kw') if cargando else state_attr(o, 'potencia_reanudar_kw') %}
+          {% else %}
+            {% set u = [states('input_number.cargador_umbral_mixto_parada') | float(0), on - 0.05] | min if cargando else on %}
+          {% endif %}
+          {{ (states('sensor.cargador_excedente_medio') | float(0) - u | float(0)) | round(2) }}
+        attributes:
+          umbral: >
+            {% set o = 'sensor.cargador_corriente_objetivo' %}
+            {% set on = states('input_number.cargador_umbral_mixto') | float(0) %}
+            {% set cargando = is_state('sensor.ev_charger_status', 'Charging') %}
+            {% if is_state('input_select.cargador_modo', 'Excedente solar') %}
+              {{ state_attr(o, 'potencia_minima_kw') if cargando else state_attr(o, 'potencia_reanudar_kw') }}
+            {% else %}
+              {{ [states('input_number.cargador_umbral_mixto_parada') | float(0), on - 0.05] | min | round(2) if cargando else on }}
+            {% endif %}
+          tipo: "{{ 'parada' if is_state('sensor.ev_charger_status', 'Charging') else 'arranque' }}"
+
+      - name: Cargador coche solar
+        unique_id: ha_energy_cargador_coche_solar
+        icon: mdi:solar-power-variant
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        availability: >
+          {{ has_value('sensor.cargador_excedente_disponible')
+             and has_value('sensor.cargador_potencia_wallbox_efectiva') }}
+        state: >
+          {% set p = [states('sensor.cargador_potencia_wallbox_efectiva') | float(0), 0] | max %}
+          {{ [[states('sensor.cargador_excedente_disponible') | float(0), 0] | max, p] | min | round(3) }}
+      - name: Cargador coche red
+        unique_id: ha_energy_cargador_coche_red
+        icon: mdi:transmission-tower-import
+        unit_of_measurement: kW
+        device_class: power
+        state_class: measurement
+        availability: >
+          {{ has_value('sensor.cargador_excedente_disponible')
+             and has_value('sensor.cargador_potencia_wallbox_efectiva') }}
+        state: >
+          {% set p = [states('sensor.cargador_potencia_wallbox_efectiva') | float(0), 0] | max %}
+          {{ (p - [[states('sensor.cargador_excedente_disponible') | float(0), 0] | max, p] | min) | round(3) }}
+
+      - name: Cargador sesion solar
+        unique_id: ha_energy_cargador_sesion_solar
+        icon: mdi:solar-power-variant
+        unit_of_measurement: kWh
+        device_class: energy
+        availability: >
+          {{ has_value('sensor.cargador_energia_solar_al_coche')
+             and is_number(state_attr('sensor.cargador_sesion_inicio', 'solar0')) }}
+        state: >
+          {{ [states('sensor.cargador_energia_solar_al_coche') | float(0)
+              - state_attr('sensor.cargador_sesion_inicio', 'solar0') | float(0), 0] | max | round(2) }}
+      - name: Cargador sesion red
+        unique_id: ha_energy_cargador_sesion_red
+        icon: mdi:transmission-tower-import
+        unit_of_measurement: kWh
+        device_class: energy
+        availability: >
+          {{ has_value('sensor.cargador_energia_de_red_al_coche')
+             and is_number(state_attr('sensor.cargador_sesion_inicio', 'red0')) }}
+        state: >
+          {{ [states('sensor.cargador_energia_de_red_al_coche') | float(0)
+              - state_attr('sensor.cargador_sesion_inicio', 'red0') | float(0), 0] | max | round(2) }}
+
+      - name: Cargador sesion coste
+        unique_id: ha_energy_cargador_sesion_coste
+        icon: mdi:cash-minus
+        unit_of_measurement: €
+        device_class: monetary
+        availability: "{{ has_value('sensor.cargador_sesion_red') and has_value('input_number.cargador_precio_red') }}"
+        state: >
+          {{ (states('sensor.cargador_sesion_red') | float(0) * states('input_number.cargador_precio_red') | float(0)) | round(2) }}
+      - name: Cargador sesion ahorro solar
+        unique_id: ha_energy_cargador_sesion_ahorro
+        icon: mdi:piggy-bank-outline
+        unit_of_measurement: €
+        device_class: monetary
+        availability: "{{ has_value('sensor.cargador_sesion_solar') and has_value('input_number.cargador_precio_red') }}"
+        state: >
+          {{ (states('sensor.cargador_sesion_solar') | float(0) * states('input_number.cargador_precio_red') | float(0)) | round(2) }}
+      - name: Cargador ahorro solar mes
+        unique_id: ha_energy_cargador_ahorro_mes
+        icon: mdi:piggy-bank
+        unit_of_measurement: €
+        device_class: monetary
+        availability: "{{ has_value('sensor.cargador_solar_mes') and has_value('input_number.cargador_precio_red') }}"
+        state: >
+          {{ (states('sensor.cargador_solar_mes') | float(0) * states('input_number.cargador_precio_red') | float(0)) | round(2) }}
+
+  - binary_sensor:
+      - name: Cargador coche conectado
+        unique_id: ha_energy_cargador_coche_conectado
+        icon: mdi:ev-plug-type2
+        availability: >
+          {{ has_value('sensor.ev_charger_status')
+             and states('sensor.ev_charger_status') not in ['Unknown', 'Updating', 'Error'] }}
+        state: >
+          {{ states('sensor.ev_charger_status') in
+             ['Charging', 'Discharging', 'Paused', 'Scheduled', 'Waiting for car demand', 'Waiting',
+              'Locked, car connected', 'Waiting in queue by Power Sharing', 'Waiting in queue by Power Boost',
+              'Waiting MID failed', 'Waiting MID safety margin exceeded', 'Waiting in queue by Eco-Smart'] }}
+
+      - name: Cargador excedente suficiente
+        unique_id: ha_energy_cargador_excedente_suficiente
+        icon: mdi:white-balance-sunny
+        availability: "{{ has_value('sensor.cargador_corriente_objetivo') }}"
+        state: >
+          
+          {% if this.state == 'on' or (this.state not in ['on', 'off'] and is_state('sensor.ev_charger_status', 'Charging')) %}
+            {{ states('sensor.cargador_corriente_objetivo') | int(0) >= 6 }}
+          {% else %}
+            {{ states('sensor.cargador_excedente_medio') | float(0)
+               >= state_attr('sensor.cargador_corriente_objetivo', 'potencia_reanudar_kw') | float(999) }}
+          {% endif %}
+
+      - name: Cargador excedente mixto
+        unique_id: ha_energy_cargador_excedente_mixto
+        icon: mdi:solar-power
+        availability: >
+          {{ has_value('sensor.cargador_excedente_medio') and has_value('input_number.cargador_umbral_mixto')
+             and has_value('input_number.cargador_umbral_mixto_parada') }}
+        state: >
+          {% set e = states('sensor.cargador_excedente_medio') | float(0) %}
+          {% set on = states('input_number.cargador_umbral_mixto') | float(999) %}
+          {% set off = [states('input_number.cargador_umbral_mixto_parada') | float(0), on - 0.05] | min %}
+          {% if this.state == 'on' or (this.state not in ['on', 'off'] and is_state('sensor.ev_charger_status', 'Charging')) %}{{ e >= off }}
+          {% else %}{{ e >= on }}{% endif %}
+
+      - name: Cargador red cabe
+        unique_id: ha_energy_cargador_red_cabe
+        icon: mdi:transmission-tower-import
+        availability: >
+          {{ has_value('sensor.cargador_corriente_objetivo')
+             and is_number(state_attr('sensor.cargador_corriente_objetivo', 'limite_red_a')) }}
+        state: >
+          {{ state_attr('sensor.cargador_corriente_objetivo', 'limite_red_a') | int(0)
+             >= 6 + states('input_number.cargador_histeresis') | int(1) }}
+
+      - name: Cargador red excedida
+        unique_id: ha_energy_cargador_red_excedida
+        icon: mdi:alert-octagon-outline
+        availability: "{{ has_value('sensor.red_importando') and has_value('input_number.cargador_compra_maxima_red') }}"
+        state: >
+          {{ states('sensor.red_importando') | float(0) > states('input_number.cargador_compra_maxima_red') | float(99) }}
+
+  - triggers:
+      - trigger: event
+        event_type: ha_energy_cargador_orden
+        id: orden
+      - trigger: state
+        entity_id:
+          - sensor.ev_charger_status
+          - lock.ev_charger
+          - number.ev_charger_max_current
+        id: reflejo
+      - trigger: time_pattern
+        minutes: "/1"
+        id: reloj
+    sensor:
+      - name: Cargador ultima orden
+        unique_id: ha_energy_cargador_ultima_orden
+        icon: mdi:send-clock-outline
+        device_class: timestamp
+        state: >
+          {{ now().isoformat() if trigger.id == 'orden'
+             else (this.state if this.state not in ['unknown', 'unavailable'] else none) }}
+        attributes:
+          accion: >
+            {{ trigger.event.data.accion | default('') if trigger.id == 'orden' else this.attributes.accion | default('') }}
+          origen: >
+            {{ trigger.event.data.origen | default('') if trigger.id == 'orden' else this.attributes.origen | default('') }}
+          amperios: >
+            {% if trigger.id != 'orden' %}{{ this.attributes.amperios | default(none) }}
+            {% elif trigger.event.data.amperios is defined %}{{ trigger.event.data.amperios | int(0) }}
+            {% else %}{{ states('number.ev_charger_max_current') | int(6) }}{% endif %}
+          id: "{{ trigger.event.context.id if trigger.id == 'orden' else this.attributes.id | default(none) }}"
+          wallbox_previo: >
+            {{ states('sensor.ev_charger_status') if trigger.id == 'orden'
+               else this.attributes.wallbox_previo | default(none) }}
+          cerradura_previa: >
+            {{ states('lock.ev_charger') if trigger.id == 'orden'
+               else this.attributes.cerradura_previa | default(none) }}
+          resultado: >
+            {% set W = states('sensor.ev_charger_status') %}
+            {% set L = states('lock.ev_charger') %}
+            {% set N = states('number.ev_charger_max_current') | int(-1) %}
+            {% if trigger.id == 'orden' %}
+              {% set acc = trigger.event.data.accion | default('') %}
+              {% set amp = trigger.event.data.amperios | int(-1) if trigger.event.data.amperios is defined else -1 %}
+              {% set nueva = true %}{% set t = now() %}{% set prev = W %}{% set r0 = 'pendiente' %}
+            {% else %}
+              {% set acc = this.attributes.accion | default('') %}
+              {% set amp = this.attributes.amperios | int(-1) %}
+              {% set nueva = false %}{% set t = as_datetime(this.state) %}{% set prev = this.attributes.wallbox_previo | default('') %}
+              {% set r0 = this.attributes.resultado | default('pendiente') %}
+            {% endif %}
+            {% if r0 not in ['pendiente', 'aplicada_sin_carga'] or t is none %}{{ r0 if t is not none else none }}
+            {% elif acc == 'consigna' and N == amp %}confirmada
+            {% elif acc == 'parar' and nueva and prev != 'Charging' %}ya_aplicada
+            {% elif acc == 'parar' and not nueva and W not in ['Charging', 'unknown', 'unavailable', 'Updating'] %}confirmada
+            {% elif acc == 'cargar' and W == 'Charging' %}confirmada
+            {% elif acc == 'cargar' and W in ['Waiting for car demand', 'Scheduled'] and L == 'unlocked' %}aplicada_sin_carga
+            {% elif acc == 'bloquear' and L == 'locked' %}confirmada
+            {% elif (now() - t).total_seconds() > 360 %}{{ 'aplicada_sin_carga' if r0 == 'aplicada_sin_carga' else 'sin_confirmar' }}
+            {% else %}{{ r0 }}{% endif %}
+          confirmada_s: >
+            {% set r = this.attributes.resultado | default('') %}
+            {% if trigger.id == 'orden' %}{{ none }}
+            {% elif this.attributes.confirmada_s is number %}{{ this.attributes.confirmada_s }}
+            {% elif r in ['confirmada', 'ya_aplicada'] or this.state in ['unknown', 'unavailable'] %}{{ none }}
+            {% else %}
+              {% set W = states('sensor.ev_charger_status') %}
+              {% set acc = this.attributes.accion | default('') %}
+              {% set ok = (acc == 'cargar' and W == 'Charging') or (acc == 'parar' and W not in ['Charging', 'unknown', 'unavailable', 'Updating'])
+                          or (acc == 'consigna' and states('number.ev_charger_max_current') | int(-1) == this.attributes.amperios | int(-2))
+                          or (acc == 'bloquear' and is_state('lock.ev_charger', 'locked')) %}
+              {{ ((now() - as_datetime(this.state)).total_seconds() | round(0)) if ok and as_datetime(this.state) is not none else none }}
+            {% endif %}
+
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.cargador_coche_conectado
+        from: "off"
+        to: "on"
+        id: inicio
+      - trigger: time_pattern
+        minutes: "/5"
+        id: tick
+      - trigger: state
+        entity_id: sensor.cargador_coche
+        id: coche
+    sensor:
+      - name: Cargador sesion inicio
+        unique_id: ha_energy_cargador_sesion_inicio
+        icon: mdi:ev-plug-type2
+        device_class: timestamp
+        state: >
+          {% set nueva = trigger.id == 'inicio' or this.attributes.solar0 is not defined
+                         or this.attributes.solar0 is none or this.attributes.red0 is none %}
+          {{ now().isoformat() if nueva else this.state }}
+        attributes:
+          solar0: >
+            {% if trigger.id == 'inicio' or this.attributes.solar0 is not defined
+                  or this.attributes.solar0 is none or this.attributes.red0 is none %}
+            {{ states('sensor.cargador_energia_solar_al_coche') | float(none) }}
+            {%- else %}{{ this.attributes.solar0 }}{% endif %}
+          red0: >
+            {% if trigger.id == 'inicio' or this.attributes.solar0 is not defined
+                  or this.attributes.solar0 is none or this.attributes.red0 is none %}
+            {{ states('sensor.cargador_energia_de_red_al_coche') | float(none) }}
+            {%- else %}{{ this.attributes.red0 }}{% endif %}
+          coche: >
+            {% set c = states('sensor.cargador_coche') %}
+            {% if trigger.id == 'inicio' %}{{ none }}
+            {%- elif c in ['vehículo', 'Otro coche'] %}{{ c }}
+            {%- else %}{{ this.attributes.coche | default(none) }}{% endif %}
+          soc0: >
+            {% if trigger.id == 'inicio' %}{{ states('sensor.ev_battery_level') | float(none) }}
+            {%- else %}{{ this.attributes.soc0 | default(none) }}{% endif %}
+          km0: >
+            {% if trigger.id == 'inicio' %}{{ states('sensor.ev_range') | float(none) }}
+            {%- else %}{{ this.attributes.km0 | default(none) }}{% endif %}
+
+  - triggers:
+      - trigger: state
+        entity_id: binary_sensor.cargador_coche_conectado
+        from: "on"
+        to: "off"
+    conditions:
+      - condition: template
+        value_template: >
+          {{ states('sensor.cargador_sesion_solar') | float(0) + states('sensor.cargador_sesion_red') | float(0) >= 0.1 }}
+    sensor:
+      - name: Cargador historial de cargas
+        unique_id: ha_energy_cargador_historial_cargas
+        icon: mdi:history
+        state: "{{ [(this.attributes.cargas | default([]) | count) + 1, 20] | min }}"
+        attributes:
+          cargas: >
+            {% set i = 'sensor.cargador_sesion_inicio' %}
+            {% set so = states('sensor.cargador_sesion_solar') | float(0) %}
+            {% set re = states('sensor.cargador_sesion_red') | float(0) %}
+            {% set wb = states('sensor.ev_charger_session_energy') | float(0) %}
+            {% set f = (wb / (so + re)) if so + re >= 0.5 and wb > 0 else 1 %}
+            {% set f = f if 0.85 <= f <= 1.15 else 1 %}
+            {% set so = so * f %}{% set re = re * f %}
+            {% set pr = states('input_number.cargador_precio_red') | float(0) %}
+            {% set coche = state_attr(i, 'coche') or 'Sin identificar' %}
+            {% set c = {'inicio': states(i), 'fin': now().isoformat(), 'coche': coche, 'sol': so | round(2),
+                        'red': re | round(2), 'eur': (re * pr) | round(2), 'ahorro': (so * pr) | round(2),
+                        'factor': f | round(3)} %}
+            {% if coche == 'vehículo' %}
+              {% set s0 = state_attr(i, 'soc0') %}
+              {% set e1 = states.sensor.ev_battery_level %}
+              {% set edad = ((now() - e1.last_reported).total_seconds() / 60) | round(0) | int if e1 is not none else none %}
+              {% set fresco = edad is not none and edad <= 30 %}
+              {% set s1 = states('sensor.ev_battery_level') | float(none) if fresco else none %}
+              {% set cap = states('input_number.ev_capacidad_bateria') | float(0) %}
+              {% set bat = ((s1 - s0) / 100 * cap) | round(1) if is_number(s0) and s1 is not none and cap > 0 else none %}
+              {% set c = dict(c, soc0=s0, soc1=s1, soc1_edad_min=edad, km0=state_attr(i, 'km0'),
+                              km1=(states('sensor.ev_range') | float(none)) if fresco else none, bat=bat,
+                              rend=(100 * bat / (so + re)) | round(0) if bat is not none and so + re >= 0.5 else none) %}
+            {% endif %}
+            {{ ([c] + (this.attributes.cargas | default([])))[:20] }}
+
+  - triggers:
+      - trigger: time_pattern
+        seconds: "/20"
+      - trigger: state
+        entity_id:
+          - sensor.cargador_decision
+          - binary_sensor.cargador_excedente_suficiente
+          - binary_sensor.cargador_excedente_mixto
+          - binary_sensor.cargador_red_cabe
+          - lock.ev_charger
+          - sensor.ev_charger_status
+          - input_select.cargador_modo
+          - input_number.cargador_corriente_manual
+    actions:
+      - variables:
+          info: >
+            {% set n = now() %}
+            {% set modo = states('input_select.cargador_modo') %}
+            {% set solar = modo in ['Excedente solar', 'Solar + red'] %}
+            {% set dec = states.sensor.cargador_decision %}
+            {% set d = dec.state if dec else 'unknown' %}
+            {% set w = states.sensor.ev_charger_status %}
+            {% set st = w.state if w else 'unknown' %}
+            {% set estab = timedelta(seconds=states('input_number.cargador_estabilizacion') | int(3) * 60) %}
+            {% set g = states.automation.cargador_arrancar_parar_y_bloquear %}
+            {% set lt = g.attributes.last_triggered if g is not none else none %}
+            {% set libre = [lt + timedelta(seconds=150), n] | max if lt else n %}
+            {% set cargando = st == 'Charging' %}
+            {% set minimo = w.last_changed + timedelta(seconds=600) if cargando else none %}
+            {% set crudo = 'binary_sensor.cargador_excedente_suficiente' if modo == 'Excedente solar'
+                           else 'binary_sensor.cargador_excedente_mixto' %}
+            {% set c = (expand(crudo) | first) if has_value(crudo) else none %}
+            
+            {% set cb = states.binary_sensor.cargador_red_cabe %}
+            {% set rs = states.sensor.grid_power %}
+            {% set red_fiable = rs is not none and has_value('sensor.grid_power')
+                                and (n - rs.last_reported).total_seconds() <= 120 %}
+            {% set uo = states.sensor.cargador_ultima_orden %}
+            {% set pausa_red = uo is not none and uo.attributes.accion == 'parar' and uo.attributes.origen == 'red' and st == 'Paused' %}
+            {% set cabe_ya = cb is not none and cb.state == 'on' %}
+            {% set cuando_cabe = [cb.last_changed + estab + timedelta(seconds=60), libre] | max if cabe_ya and red_fiable else none %}
+            {% set bloqueado = is_state('lock.ev_charger', 'locked') %}
+            {% set r = namespace(fase='', accion='', cuando=none) %}
+            {% if is_state('input_boolean.cargador_ordenes', 'off') %}
+              {% set r.fase = 'observacion' %}{% set r.accion = 'Observación: no da órdenes' %}
+            {% elif not is_state('binary_sensor.cargador_coche_conectado', 'on') %}
+              {% if st in ['Ready', 'Disconnected'] and is_state('lock.ev_charger', 'unlocked')
+                    and 'Wallbox' not in states('sensor.cargador_diagnostico') %}
+                {% set r.fase = 'bloqueando' %}{% set r.accion = 'Bloquea el cargador' %}{% set r.cuando = libre %}
+              {% else %}{% set r.fase = 'sin_coche' %}{% set r.accion = 'Sin coche' %}{% endif %}
+            {% elif modo == 'Manual' and (not has_value('sensor.cargador_diagnostico') or 'Wallbox' in states('sensor.cargador_diagnostico')) %}
+              {% set r.fase = 'detenido' %}{% set r.accion = 'Detenido: Wallbox sin datos' %}
+            {% elif modo == 'Manual' and d == 'parar' and cargando %}
+              {% set r.fase = 'parando' %}{% set r.accion = 'Pausa: la red supera la compra máxima' %}{% set r.cuando = libre %}
+            {% elif modo == 'Manual' and d == 'parar' %}
+              {% set r.fase = 'esperando_sol' %}{% set r.accion = 'Pausado por la red: reanuda cuando quepan 6 A' %}
+            {% elif modo == 'Manual' and d == 'cargar' and not cargando %}
+              {% set r.fase = 'arrancando' %}{% set r.accion = 'Reanuda la carga' %}
+              {% set r.cuando = [dec.last_changed + timedelta(seconds=60), libre] | max %}
+            {% elif modo == 'Manual' and not cargando %}
+              {% set r.fase = 'manual' %}{% set r.accion = 'Esperando «Cargar ahora»' %}
+            {% elif d == 'manual' and modo != 'Manual' %}
+              {% set r.fase = 'manual' %}{% set r.accion = 'Cargando (manual)' if cargando else 'Esperando «Cargar ahora»' %}
+            {% elif d == 'sin_datos' %}
+              {% set r.fase = 'detenido' %}{% set r.accion = 'Detenido: sin datos' %}
+            {% elif cargando %}
+              {% if d == 'parar' and modo in ['Carga rápida', 'Solar + red'] %}
+                {% set r.fase = 'parando' %}{% set r.accion = 'Pausa: la red supera la compra máxima' %}{% set r.cuando = libre %}
+              {% elif solar and c is not none and c.state == 'off' %}
+                {% set r.fase = 'parando' %}{% set r.accion = 'Para si no vuelve a sobrar energía' %}
+                {% set r.cuando = [c.last_changed + estab, minimo, libre] | max %}
+              {% elif solar or modo in ['Manual', 'Carga rápida'] %}
+                {% set num = states.number.ev_charger_max_current %}
+                {% set reg = states.automation.cargador_regular_la_corriente_con_el_excedente %}
+                {% set actual = num.state | int(0) if num is not none else 0 %}
+                {% set cons = [states('sensor.cargador_corriente_objetivo') | int(0), 6] | max
+                              if has_value('sensor.cargador_corriente_objetivo') else 6 %}
+                {% set rlt = reg.attributes.last_triggered if reg is not none else none %}
+                {% set ref = ([num.last_changed, rlt] | reject('none') | max) if num is not none else n %}
+                {% set hist = 1 if modo in ['Solar + red', 'Manual', 'Carga rápida'] else states('input_number.cargador_histeresis') | int(1) %}
+                {% set man = ' (manual)' if modo == 'Manual' else (' (carga rápida)' if modo == 'Carga rápida' else '') %}
+                
+                {% set wp = states.sensor.ev_charger_power %}
+                {% set aldia = (wp.last_changed + timedelta(seconds=120) if wp is not none and wp.last_changed > ref
+                                else ref + timedelta(seconds=360)) %}
+                {% if cons - actual >= hist %}
+                  {% set r.fase = 'subiendo' %}{% set r.accion = ('Vuelve a ' if modo == 'Manual' else 'Sube a ') ~ cons ~ ' A' %}{% set r.cuando = [ref + estab, aldia, n] | max %}
+                {% elif cons - actual <= -1 %}
+                  {% set r.fase = 'bajando' %}{% set r.accion = 'Baja a ' ~ cons ~ ' A' ~ (' por la red' if man else '') %}{% set r.cuando = ([ref + timedelta(seconds=180), n] if is_state('binary_sensor.cargador_red_excedida', 'on') else [ref + timedelta(seconds=180), aldia, n]) | max %}
+                {% else %}{% set r.fase = 'cargando' %}{% set r.accion = 'Cargando a ' ~ actual ~ ' A' ~ man %}{% endif %}
+              {% else %}{% set r.fase = 'cargando' %}{% set r.accion = 'Carga rápida al máximo' %}{% endif %}
+            {% elif st in ['Waiting for car demand', 'Scheduled'] %}
+              {% set r.fase = 'coche_lleno' %}{% set r.accion = 'El coche no pide carga' %}
+            {% elif d == 'parar' and pausa_red and modo in ['Carga rápida', 'Solar + red'] %}
+              {% set r.fase = 'esperando_red' %}
+              {% set r.accion = 'Pausado por la red: reanuda cuando quepan 6 A' ~ ('' if red_fiable else ' (sin datos fiables de la red)') %}
+              {% set r.cuando = cuando_cabe %}
+            {% elif d == 'esperando' and (modo == 'Carga rápida' or (modo == 'Solar + red' and c is not none and c.state == 'on')) %}
+              {% set r.fase = 'esperando_red' %}
+              {% set r.accion = 'Esperando a que quepan 6 A en la compra máxima' ~ ('' if red_fiable else ' (sin datos fiables de la red)') %}
+              {% set r.cuando = cuando_cabe %}
+            {% elif d == 'cargar' %}
+              {% set r.fase = 'arrancando' %}
+              {% set r.accion = 'Desbloquea y empieza' if is_state('lock.ev_charger', 'locked') else 'Reanuda la carga' %}
+              {% set r.cuando = [dec.last_changed + timedelta(seconds=60), libre] | max %}
+            {% elif solar and c is not none and c.state == 'on' %}
+              {% set r.fase = 'arrancando' %}{% set r.accion = 'Arranca si sigue sobrando energía' %}
+              {% set r.cuando = [c.last_changed + estab + timedelta(seconds=60), libre] | max %}
+            {% else %}{% set r.fase = 'esperando_sol' %}{% set r.accion = 'Esperando a que sobre energía' %}{% endif %}
+            {% if bloqueado and not cargando and is_state('binary_sensor.cargador_coche_conectado', 'on')
+                  and r.fase not in ['observacion', 'arrancando'] %}{% set r.accion = r.accion ~ ' · cargador bloqueado' %}{% endif %}
+            {{ {'fase': r.fase, 'accion': r.accion,
+                'cuando': r.cuando.isoformat() if r.cuando else none,
+                'minimo': minimo.isoformat() if minimo and minimo > n else none,
+                'libre': libre.isoformat() if libre > n else none} }}
+    sensor:
+      - name: Cargador proxima accion
+        unique_id: ha_energy_cargador_proxima_accion
+        icon: mdi:timer-sand
+        device_class: timestamp
+        state: "{{ info.cuando }}"
+        attributes:
+          fase: "{{ info.fase }}"
+          accion: "{{ info.accion }}"
+          minimo_carga: "{{ info.minimo }}"
+          orden_libre: "{{ info.libre }}"
+
+script:
+  cargador_carga_rapida:
+    alias: Cargador · aplicar carga rápida
+    icon: mdi:lightning-bolt
+    mode: single
+    sequence:
+      - condition: state
+        entity_id: input_select.cargador_modo
+        state: Carga rápida
+      - condition: state
+        entity_id: input_boolean.cargador_ordenes
+        state: "on"
+      - condition: template
+        value_template: >
+          {% set wbi = 'number.ev_charger_max_current' %}
+          {{ has_value(wbi) and is_number(state_attr(wbi, 'max'))
+             and has_value('input_number.cargador_corriente_maxima') }}
+      - if:
+          - condition: template
+            value_template: >
+              {{ has_value('select.ev_charger_solar_mode')
+                 and not is_state('select.ev_charger_solar_mode', 'off') }}
+        then:
+          - action: select.select_option
+            target: {entity_id: select.ev_charger_solar_mode}
+            data: {option: "off"}
+      - variables:
+          objetivo: >
+            {{ [states('sensor.cargador_corriente_objetivo') | int(6), 6] | max
+               if has_value('sensor.cargador_corriente_objetivo') else 6 }}
+      - if:
+          - condition: template
+            value_template: "{{ states('number.ev_charger_max_current') | int(0) != objetivo }}"
+        then:
+          - action: number.set_value
+            target: {entity_id: number.ev_charger_max_current}
+            data: {value: "{{ objetivo }}"}
+          - event: ha_energy_cargador_orden
+            event_data: {accion: consigna, amperios: "{{ objetivo }}"}
+      - if:
+          - condition: state
+            entity_id: sensor.ev_charger_status
+            state: Paused
+          - "{{ not is_state('binary_sensor.cargador_red_cabe', 'off') }}"
+          - >
+            {% set o = states.sensor.cargador_ultima_orden %}
+            {% set rs = states.sensor.grid_power %}
+            {{ not (o is not none and o.attributes.accion == 'parar' and o.attributes.origen == 'red')
+               or (rs is not none and has_value('sensor.grid_power')
+                   and (now() - rs.last_reported).total_seconds() <= 120
+                   and is_state('binary_sensor.cargador_red_cabe', 'on')
+                   and is_state('binary_sensor.cargador_red_excedida', 'off')) }}
+          - condition: state
+            entity_id: switch.ev_charger_pause_resume
+            state: "off"
+        then:
+          - action: switch.turn_on
+            target: {entity_id: switch.ev_charger_pause_resume}
+          - event: ha_energy_cargador_orden
+            event_data: {accion: cargar, amperios: "{{ objetivo }}"}
+
+  cargador_preparar_solar:
+    alias: Cargador · preparar excedente solar
+    icon: mdi:solar-power-variant
+    mode: single
+    sequence:
+      - condition: state
+        entity_id: input_select.cargador_modo
+        state: [Excedente solar, Solar + red]
+      - condition: state
+        entity_id: input_boolean.cargador_ordenes
+        state: "on"
+      - condition: template
+        value_template: "{{ has_value('number.ev_charger_max_current') }}"
+      - if:
+          - condition: template
+            value_template: >
+              {{ has_value('select.ev_charger_solar_mode')
+                 and not is_state('select.ev_charger_solar_mode', 'off') }}
+        then:
+          - action: select.select_option
+            target: {entity_id: select.ev_charger_solar_mode}
+            data: {option: "off"}
+      - if:
+          - condition: template
+            value_template: "{{ states('number.ev_charger_max_current') | int(0) != 6 }}"
+        then:
+          - action: number.set_value
+            target: {entity_id: number.ev_charger_max_current}
+            data: {value: 6}
+          - event: ha_energy_cargador_orden
+            event_data: {accion: consigna, amperios: "6"}
+
+  cargador_aplicar_manual:
+    alias: Cargador · aplicar la corriente de Manual
+    icon: mdi:speedometer
+    mode: single
+    max_exceeded: silent
+    sequence:
+      - condition: state
+        entity_id: input_select.cargador_modo
+        state: Manual
+      - condition: state
+        entity_id: input_boolean.cargador_ordenes
+        state: "on"
+      - condition: template
+        value_template: >
+          {{ has_value('number.ev_charger_max_current')
+             and has_value('sensor.cargador_diagnostico') and 'Wallbox' not in states('sensor.cargador_diagnostico') }}
+      - variables:
+          eco: select.ev_charger_solar_mode
+      - if:
+          - "{{ states[eco] is not none and not is_state(eco, 'off') }}"
+        then:
+          - if:
+              - "{{ has_value(eco) }}"
+            then:
+              - action: select.select_option
+                target: {entity_id: "{{ eco }}"}
+                data: {option: "off"}
+                continue_on_error: true
+              - wait_template: "{{ is_state(eco, 'off') }}"
+                timeout: {seconds: 120}
+                continue_on_timeout: true
+          - if:
+              - "{{ not is_state(eco, 'off') }}"
+            then:
+              - action: persistent_notification.create
+                data:
+                  notification_id: ha_energy_cargador_eco_smart
+                  title: Cargador · corriente de Manual sin aplicar
+                  message: >
+                    No se ha podido apagar o comprobar Eco-Smart (estado: {{ states(eco) }}). No se ha cambiado la
+                    corriente, para que Eco-Smart y el regulador no actúen a la vez. Apágalo en la app de Wallbox.
+              - stop: Eco-Smart no se ha podido apagar o comprobar
+                error: true
+      - variables:
+          objetivo: >
+            {{ [states('sensor.cargador_corriente_objetivo') | int(6), 6] | max
+               if has_value('sensor.cargador_corriente_objetivo') else 6 }}
+      - condition: template
+        value_template: "{{ states('number.ev_charger_max_current') | int(0) != objetivo }}"
+      - action: number.set_value
+        target: {entity_id: number.ev_charger_max_current}
+        data: {value: "{{ objetivo }}"}
+      - event: ha_energy_cargador_orden
+        event_data: {accion: consigna, amperios: "{{ objetivo }}"}
+
+  cargador_pausar:
+    alias: Cargador · parar la carga (pasa a Manual)
+    icon: mdi:pause
+    mode: single
+    sequence:
+      - if:
+          - condition: template
+            value_template: "{{ not is_state('input_select.cargador_modo', 'Manual') }}"
+        then:
+          - action: input_select.select_option
+            target: {entity_id: input_select.cargador_modo}
+            data: {option: Manual}
+      - condition: state
+        entity_id: switch.ev_charger_pause_resume
+        state: "on"
+      - action: switch.turn_off
+        target: {entity_id: switch.ev_charger_pause_resume}
+      - event: ha_energy_cargador_orden
+        event_data: {accion: parar}
+
+  cargador_reanudar:
+    alias: Cargador · cargar ahora (pasa a Manual)
+    icon: mdi:play
+    mode: single
+    sequence:
+      - if:
+          - condition: template
+            value_template: "{{ not is_state('input_select.cargador_modo', 'Manual') }}"
+        then:
+          - action: input_select.select_option
+            target: {entity_id: input_select.cargador_modo}
+            data: {option: Manual}
+      - action: script.cargador_aplicar_manual
+        continue_on_error: true
+      - condition: template
+        value_template: >
+          {% set eco = 'select.ev_charger_solar_mode' %}
+          {{ is_state('input_boolean.cargador_ordenes', 'off') or states[eco] is none or is_state(eco, 'off') }}
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: lock.ev_charger
+                state: locked
+            sequence:
+              - action: lock.unlock
+                target: {entity_id: lock.ev_charger}
+              - event: ha_energy_cargador_orden
+                event_data: {accion: cargar}
+          - conditions:
+              - condition: state
+                entity_id: switch.ev_charger_pause_resume
+                state: "off"
+            sequence:
+              - action: switch.turn_on
+                target: {entity_id: switch.ev_charger_pause_resume}
+              - event: ha_energy_cargador_orden
+                event_data: {accion: cargar}
+
+automation:
+  - id: ha_energy_cargador_modo
+    alias: Cargador · aplicar el modo elegido
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_select.cargador_modo
+        not_from: [unknown, unavailable]
+        not_to: [unknown, unavailable]
+    conditions:
+      - "{{ trigger.from_state is not none and trigger.to_state.context.user_id is not none }}"
+    actions:
+      - choose:
+          - conditions: "{{ trigger.to_state.state == 'Carga rápida' }}"
+            sequence:
+              - action: script.cargador_carga_rapida
+          - conditions: "{{ trigger.to_state.state in ['Excedente solar', 'Solar + red'] }}"
+            sequence:
+              - action: script.cargador_preparar_solar
+
+  - id: ha_energy_cargador_corriente_manual
+    alias: Cargador · aplicar la corriente de Manual
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_number.cargador_corriente_manual
+        not_from: [unknown, unavailable]
+        not_to: [unknown, unavailable]
+      - trigger: state
+        entity_id: input_select.cargador_modo
+        to: Manual
+        not_from: [unknown, unavailable]
+    conditions:
+      - "{{ trigger.from_state is not none and trigger.to_state.context.user_id is not none }}"
+      - condition: state
+        entity_id: input_select.cargador_modo
+        state: Manual
+    actions:
+      - delay: {seconds: 5}
+      - action: script.cargador_aplicar_manual
+
+  - id: ha_energy_cargador_regular_excedente
+    alias: Cargador · regular la corriente con el excedente
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    variables:
+      actual: "{{ states('number.ev_charger_max_current') | int(0) }}"
+      consigna: >
+        {{ [states('sensor.cargador_corriente_objetivo') | int(0), 6] | max
+           if has_value('sensor.cargador_corriente_objetivo') else 6 }}
+      delta: "{{ consigna - actual }}"
+      quieto_s: >
+        {% set n = states.number.ev_charger_max_current %}
+        {% set t = this.attributes.last_triggered %}
+        {% set a = (now() - n.last_changed).total_seconds() if n is not none else 0 %}
+        {% set b = (now() - t).total_seconds() if t is not none else 999999 %}
+        {{ [a, b] | min }}
+      datos_al_dia: >
+        {% set n = states.number.ev_charger_max_current %}
+        {% set p = states.sensor.ev_charger_power %}
+        {% set t = this.attributes.last_triggered %}
+        {% set cambio = [n.last_changed if n is not none else none, t] | reject('none') | list %}
+        {%- if not cambio %}true
+        {%- elif p is none %}false
+        {%- elif p.last_changed > cambio | max %}{{ (now() - p.last_changed).total_seconds() >= 120 }}
+        {%- else %}{{ (now() - cambio | max).total_seconds() >= 360 }}{% endif %}
+      estab_s: "{{ states('input_number.cargador_estabilizacion') | int(3) * 60 }}"
+      hist: "{{ 1 if is_state('input_select.cargador_modo', ['Solar + red', 'Carga rápida', 'Manual']) else states('input_number.cargador_histeresis') | int(1) }}"
+    conditions:
+      - condition: state
+        entity_id: input_select.cargador_modo
+        state: [Excedente solar, Solar + red, Carga rápida, Manual]
+      - condition: state
+        entity_id: input_boolean.cargador_ordenes
+        state: "on"
+      - >
+        {{ is_state('sensor.cargador_diagnostico', 'OK')
+           or (is_state('input_select.cargador_modo', ['Carga rápida', 'Manual']) and has_value('sensor.cargador_diagnostico')
+               and 'Wallbox' not in states('sensor.cargador_diagnostico')) }}
+      - condition: state
+        entity_id: sensor.ev_charger_status
+        state: Charging
+      - "{{ (has_value('sensor.cargador_corriente_objetivo') or is_state('input_select.cargador_modo', ['Carga rápida', 'Manual'])) and actual >= 6 }}"
+      - "{{ (delta >= hist and quieto_s >= estab_s) or (delta <= -1 and quieto_s >= 180) }}"
+      - "{{ datos_al_dia | bool or (delta < 0 and is_state('binary_sensor.cargador_red_excedida', 'on')) }}"
+    actions:
+      - action: number.set_value
+        target: {entity_id: number.ev_charger_max_current}
+        data: {value: "{{ consigna }}"}
+      - event: ha_energy_cargador_orden
+        event_data: {accion: consigna, amperios: "{{ consigna }}"}
+
+  - id: ha_energy_cargador_gestor
+    alias: Cargador · arrancar, parar y bloquear
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    variables:
+      st: "{{ states('sensor.ev_charger_status') }}"
+      cerradura: "{{ states('lock.ev_charger') }}"
+      pausa: "{{ states('switch.ev_charger_pause_resume') }}"
+      decision: "{{ states('sensor.cargador_decision') }}"
+      estable_s: >
+        {% set d = states.sensor.cargador_decision %}
+        {{ (now() - d.last_changed).total_seconds() if d is not none else 0 }}
+      sol_ahora: >
+        {{ is_state('binary_sensor.cargador_excedente_suficiente' if is_state('input_select.cargador_modo', 'Excedente solar')
+                    else 'binary_sensor.cargador_excedente_mixto', 'on') }}
+      cargando_s: >
+        {% set w = states.sensor.ev_charger_status %}
+        {{ (now() - w.last_changed).total_seconds() if w is not none and w.state == 'Charging' else 0 }}
+      ultima_s: >
+        {% set t = this.attributes.last_triggered %}
+        {{ (now() - t).total_seconds() if t is not none else 999999 }}
+      exceso: >
+        {% set x = states.binary_sensor.cargador_red_excedida %}
+        {{ x is not none and x.state == 'on' and (now() - x.last_changed).total_seconds() >= 120
+           and states('number.ev_charger_max_current') | int(99) <= 6 }}
+      accion: >
+        {% if is_state('input_boolean.cargador_ordenes', 'off') or not has_value('sensor.cargador_diagnostico')
+              or 'Wallbox' in states('sensor.cargador_diagnostico') %}ninguna
+        {% elif st in ['Ready', 'Disconnected'] and cerradura == 'unlocked' %}bloquear
+        {% elif not is_state('binary_sensor.cargador_coche_conectado', 'on') %}ninguna
+        {% elif decision == 'cargar' and estable_s >= 60 and (is_state('input_select.cargador_modo', ['Carga rápida', 'Manual']) or sol_ahora) %}
+          {%- if cerradura == 'locked' %}desbloquear
+          {%- elif st == 'Paused' and pausa == 'off' %}reanudar
+          {%- else %}ninguna{% endif %}
+        {% elif decision == 'parar' and st == 'Charging' and pausa == 'on'
+                and (exceso | bool or (cargando_s >= 600 and not sol_ahora and not is_state('input_select.cargador_modo', 'Manual'))) %}pausar
+        {% else %}ninguna{% endif %}
+      objetivo: >
+        {% if is_state('input_select.cargador_modo', ['Carga rápida', 'Manual']) and has_value('sensor.cargador_corriente_objetivo') %}
+        {{ [states('sensor.cargador_corriente_objetivo') | int(6), 6] | max }}
+        {% else %}6{% endif %}
+    conditions:
+      - "{{ accion | trim != 'ninguna' and ultima_s >= 150 }}"
+      - >
+        {% set rs = states.sensor.grid_power %}
+        {{ accion | trim not in ['desbloquear', 'reanudar'] or not is_state('input_select.cargador_modo', 'Solar + red')
+           or (is_state('sensor.cargador_diagnostico', 'OK') and is_state('binary_sensor.cargador_excedente_mixto', 'on')
+               and rs is not none and (now() - rs.last_reported).total_seconds() <= 120
+               and is_state('binary_sensor.cargador_red_cabe', 'on') and is_state('binary_sensor.cargador_red_excedida', 'off')) }}
+    actions:
+      - choose:
+          - conditions: "{{ accion | trim == 'bloquear' }}"
+            sequence:
+              - action: lock.lock
+                target: {entity_id: lock.ev_charger}
+              - event: ha_energy_cargador_orden
+                event_data: {accion: bloquear}
+          - conditions: "{{ accion | trim == 'pausar' }}"
+            sequence:
+              - action: switch.turn_off
+                target: {entity_id: switch.ev_charger_pause_resume}
+              - event: ha_energy_cargador_orden
+                event_data: {accion: parar, origen: "{{ 'red' if exceso | bool else 'sol' }}"}
+          - conditions: "{{ accion | trim in ['desbloquear', 'reanudar'] }}"
+            sequence:
+              - condition: template
+                value_template: >
+                  {% set o = states.sensor.cargador_ultima_orden %}
+                  {% set pausa_red = o is not none and o.attributes.accion == 'parar' and o.attributes.origen == 'red' and st == 'Paused' %}
+                  {% set rs = states.sensor.grid_power %}
+                  {{ not pausa_red or (rs is not none and has_value('sensor.grid_power')
+                                       and (now() - rs.last_reported).total_seconds() <= 120
+                                       and is_state('binary_sensor.cargador_red_cabe', 'on')
+                                       and is_state('binary_sensor.cargador_red_excedida', 'off')) }}
+              - if:
+                  - condition: template
+                    value_template: >
+                      {{ has_value('number.ev_charger_max_current')
+                         and states('number.ev_charger_max_current') | int(0)
+                             != objetivo | int(6) }}
+                then:
+                  - action: number.set_value
+                    target: {entity_id: number.ev_charger_max_current}
+                    data: {value: "{{ objetivo | int(6) }}"}
+              - if:
+                  - condition: template
+                    value_template: "{{ accion | trim == 'desbloquear' }}"
+                then:
+                  - action: lock.unlock
+                    target: {entity_id: lock.ev_charger}
+                else:
+                  - action: switch.turn_on
+                    target: {entity_id: switch.ev_charger_pause_resume}
+              - event: ha_energy_cargador_orden
+                event_data: {accion: cargar, amperios: "{{ objetivo | int(6) }}"}
+
+  - id: ha_energy_cargador_avisos
+    alias: Cargador · avisos al móvil
+    mode: queued
+    max: 5
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.cargador_coche_conectado
+        from: "off"
+        to: "on"
+        id: conectado
+      - trigger: state
+        entity_id: binary_sensor.cargador_coche_conectado
+        from: "on"
+        to: "off"
+        id: desconectado
+      - trigger: state
+        entity_id: sensor.ev_charger_status
+        to: Charging
+        not_from: [unknown, unavailable, Updating]
+        id: empieza
+      - trigger: state
+        entity_id: sensor.ev_charger_status
+        from: Charging
+        not_to: [unknown, unavailable, Updating, Ready, Disconnected, Locked]
+        id: para
+    conditions:
+      - condition: state
+        entity_id: input_boolean.cargador_avisos_silenciar
+        state: "off"
+    actions:
+      - variables:
+          modo: "{{ states('input_select.cargador_modo') }}"
+          decision: "{{ states('sensor.cargador_decision') }}"
+          motivo: "{{ state_attr('sensor.cargador_decision', 'motivo') | default('', true) | trim }}"
+          amperios: "{{ states('number.ev_charger_max_current') | int(0) }}"
+          sesion: >
+            {% set so = 'sensor.cargador_sesion_solar' %}{% set re = 'sensor.cargador_sesion_red' %}
+            {% set e = 'sensor.ev_charger_session_energy' %}
+            {% if has_value(so) and has_value(re) %}
+              {%- set a = states(so) | float %}{% set b = states(re) | float %}
+              {%- set f = '%.1f' %}Sesión: {{ (f | format(a + b)).replace('.', ',') }} kWh ·
+              ☀️ {{ (f | format(a)).replace('.', ',') }} + 🔌 {{ (f | format(b)).replace('.', ',') }}
+              {{- ' (' ~ ((a / (a + b) * 100) | round(0) | int) ~ ' % solar)' if a + b > 0.05 else '' }}.
+              {%- set pr = states('input_number.cargador_precio_red') | float(0) %}
+              {%- if pr > 0 %} Coste {{ ('%.2f' | format(b * pr)).replace('.', ',') }} € ·
+              ahorro gracias al sol {{ ('%.2f' | format(a * pr)).replace('.', ',') }} €.{% endif %}
+            {%- elif has_value(e) %}Sesión: {{ ('%.2f' | format(states(e) | float)).replace('.', ',') }} kWh.{% endif %}
+          coche: "{{ state_attr('sensor.cargador_sesion_inicio', 'coche') or '' }}"
+          ev: >
+            {% set i = 'sensor.cargador_sesion_inicio' %}
+            {% set s0 = state_attr(i, 'soc0') %}{% set s1 = states('sensor.ev_battery_level') %}
+            {% set k0 = state_attr(i, 'km0') %}{% set k1 = states('sensor.ev_range') %}
+            {% if state_attr(i, 'coche') == 'vehículo' and is_number(s0) and is_number(s1) %}vehículo según el vehículo: batería
+              {{- ' ' ~ (s0 | float | round(0) | int) }} → {{ s1 | float | round(0) | int }} %
+              {%- if is_number(k0) and is_number(k1) %} · {{ '%+d' | format((k1 | float - k0 | float) | round(0) | int) }} km de autonomía{% endif %}.
+            {%- endif %}
+          por_gestor: >
+            {% set t = state_attr('automation.cargador_arrancar_parar_y_bloquear', 'last_triggered') %}
+            {{ t is not none and (now() - t).total_seconds() < 240 }}
+      - action: script.ha_energy_notify
+        continue_on_error: true
+        data:
+          etiqueta: cargador
+          url: /dashboard-cargador/cargador
+          titulo: >
+            {{ {'conectado': '🔌 Coche enchufado', 'desconectado': '🔌 ' ~ (coche or 'Coche') ~ ' desenchufado',
+                'empieza': '⚡ Empieza a cargar', 'para': '⏸ La carga se ha parado'}[trigger.id] }} · {{ modo }}
+          mensaje: >
+            {% if trigger.id == 'conectado' %}
+              {%- if decision == 'cargar' %}Empezará a cargar en 1–3 min. {{ motivo }}.
+              {%- elif decision in ['parar', 'esperando'] %}En espera hasta que sobre energía. {{ motivo }}.
+              {%- else %}{{ motivo }}.{% endif %}
+              {{- ' Ojo: el cargador estaba desbloqueado y puede empezar a cargar solo.'
+                  if decision != 'cargar' and is_state('lock.ev_charger', 'unlocked') else '' }}
+            {% elif trigger.id == 'desconectado' %}{{ sesion if sesion else 'Sin datos de la sesión.' }}{{ ' ' ~ ev if ev | trim else '' }}
+              {{- ' El cargador se bloquea: la próxima vez esperará la orden.' if is_state('input_boolean.cargador_ordenes', 'on') else '' }}
+            {% elif trigger.id == 'empieza' %}Consigna {{ amperios }} A (≈ {{ ('%.1f' | format(amperios * 0.23 * (state_attr('sensor.cargador_corriente_objetivo', 'fases') | int(1)))).replace('.', ',') }} kW).
+              {{- ' ' ~ motivo ~ '.' if por_gestor or decision == 'cargar' else ' Arrancada a mano o desde la app.' }}
+            {% else %}
+              {%- set s = trigger.to_state.state %}
+              {%- if s == 'Paused' %}{{ 'Pausada por el gestor. ' ~ motivo ~ '.' if por_gestor else 'Pausada a mano o desde la app.' }}
+              {%- elif s in ['Waiting for car demand', 'Scheduled'] %}El coche no pide más carga (lleno o con su propia programación).
+              {%- else %}Wallbox: {{ state_attr('sensor.cargador_estado', 'wallbox') or s }}.{% endif %}
+              {{- ' ' ~ sesion if sesion else '' }}
+            {% endif %}
+
+  - id: ha_energy_cargador_fallo_fuentes
+    alias: Cargador · aviso de fuente sin datos
+    mode: restart
+    triggers:
+      - trigger: template
+        value_template: "{{ not is_state('sensor.cargador_diagnostico', 'OK') }}"
+        for: "00:03:00"
+        id: fallo
+      - trigger: state
+        entity_id: sensor.cargador_diagnostico
+        to: OK
+        id: ok
+    actions:
+      - choose:
+          - conditions: "{{ trigger.id == 'fallo' and not is_state('input_select.cargador_modo', 'Manual') }}"
+            sequence:
+              - action: persistent_notification.create
+                data:
+                  notification_id: ha_energy_cargador_fallo
+                  title: Cargador detenido
+                  message: "El gestor no regula: {{ states('sensor.cargador_diagnostico') }}"
+              - action: script.ha_energy_notify
+                continue_on_error: true
+                data:
+                  titulo: Cargador detenido
+                  mensaje: "{{ states('sensor.cargador_diagnostico') }}"
+                  etiqueta: cargador_fallo
+                  url: /dashboard-cargador/cargador
+        default:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: ha_energy_cargador_fallo

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demostración con datos ficticios</title>
+<style>
+:root{--primary-text-color:#172536;--secondary-text-color:#718092;--card-background-color:#fff;--ha-card-background:#fff;--divider-color:#e4eaf0;--primary-color:#3478d4;--primary-background-color:#f2f5f8;--secondary-background-color:#eef2f6}
+body{margin:0;padding:12px;background:#f2f5f8;color:#172536;font-family:Roboto,system-ui,sans-serif}
+.banner{background:#fff4d9;border:1px solid #e9a936;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+main{max-width:1180px;margin:auto;display:grid;gap:14px}
+nav a{margin-right:12px}
+</style></head><body><main>
+<div class="banner"><b>Demostración.</b> Todos los valores son inventados. No hay conexión con ningún Home Assistant.</div>
+<nav><a href="?board=overview">Vista general</a><a href="?board=energy">Energía</a><a href="?board=ev-charging">Recarga</a><a href="?board=weather">Meteo</a><a href="?board=mobile">Móvil</a></nav>
+<div id="cards" style="display:grid;gap:14px"></div></main>
+<script src="demo-config.js"></script>
+<script type="module" src="../../www/cards/ha-energy-overview-card.js"></script>
+<script type="module" src="../../www/cards/ha-energy-solar-card.js"></script>
+<script type="module" src="../../www/cards/ha-energy-ev-charger-card.js"></script>
+<script type="module" src="../../www/cards/ha-energy-weather-card.js"></script>
+<script type="module" src="../../www/cards/ha-energy-simple-card.js"></script>
+<script type="module" src="demo-data.js"></script>
+</body></html>

@@ -1,0 +1,77 @@
+# Entidades que aporta TU instalación. Ningún paquete de este repositorio las crea.
+# Los nombres son ilustrativos: sustitúyelos en packages/ y dashboards/, o crea sensores plantilla con estos IDs.
+# tests/check_references.py falla si aparece una referencia externa que no esté en esta lista.
+
+# 1. Estación meteorológica (packages/weather.yaml)
+sensor.raw_dew_point: ""
+sensor.raw_humidity: ""
+sensor.raw_rain_10min: ""
+sensor.raw_rain_total: ""
+sensor.raw_soil_moisture: ""
+sensor.raw_soil_temperature: ""
+sensor.raw_solar_radiation: ""
+sensor.raw_temperature: ""
+sensor.raw_wind_gust: ""
+sensor.raw_wind_speed: ""
+
+# 2. Energía e inversor
+sensor.grid_export_energy_day: ""
+sensor.grid_export_energy_total: ""
+sensor.grid_import_energy_day: ""
+sensor.grid_import_energy_total: ""
+sensor.grid_power: ""
+sensor.home_consumption: ""
+sensor.home_energy_today: ""
+sensor.home_energy_total: ""
+sensor.inverter_active_power: ""
+sensor.inverter_grid_connection: ""
+sensor.inverter_mode: ""
+sensor.inverter_status: ""
+sensor.inverter_temperature: ""
+sensor.solar_energy_today: ""
+sensor.solar_energy_total: ""
+sensor.solar_power: ""
+sensor.solar_string_power: ""
+
+# 3. Cargador del vehículo eléctrico
+lock.ev_charger: ""
+number.ev_charger_max_current: ""
+select.ev_charger_solar_mode: ""
+sensor.ev_charger_max_available: ""
+sensor.ev_charger_power: ""
+sensor.ev_charger_session_cost: ""
+sensor.ev_charger_session_energy: ""
+sensor.ev_charger_session_grid_energy: ""
+sensor.ev_charger_status: ""
+switch.ev_charger_pause_resume: ""
+
+# 4. Vehículo (opcional)
+binary_sensor.ev_charging_active: ""
+binary_sensor.ev_en_casa: ""
+binary_sensor.ev_en_marcha: ""
+binary_sensor.ev_windows_closed: ""
+device_tracker.ev_device_tracker: ""
+lock.ev_lock: ""
+sensor.ev_battery_level: ""
+sensor.ev_car: ""
+sensor.ev_charge_inlet_coupler: ""
+sensor.ev_charging_power: ""
+sensor.ev_charging_status: ""
+sensor.ev_end_of_charge: ""
+sensor.ev_range: ""
+
+# 5. Sistema (opcional)
+binary_sensor.router_estado_wan: ""
+sensor.backup_backup_manager_state: ""
+sensor.backup_last_successful_automatic_backup: ""
+sensor.backup_next_scheduled_automatic_backup: ""
+sensor.router_datos_enviados: ""
+sensor.router_datos_recibidos: ""
+sensor.system_monitor_disk_usage: ""
+sensor.system_monitor_memory_usage: ""
+sensor.system_monitor_processor_use: ""
+
+# 6. Otros
+binary_sensor.weather_alerts: ""
+sun.sun: ""
+weather.home: ""

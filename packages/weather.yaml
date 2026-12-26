@@ -1,0 +1,409 @@
+# Estación meteorológica y lluvia. Adapta los sensor.raw_* a tu estación. Requiere weather.home.
+utility_meter:
+  rain_day_meter:
+    source: sensor.raw_rain_total   # ADAPTAR: lluvia acumulada (total creciente) de tu estación, en mm
+    cycle: daily
+
+template:
+  # ADAPTADOR: cambia cada sensor.raw_* por la entidad de tu estación. Sin sensor, borra su bloque.
+  - sensor:
+      - name: Weather station temperature
+        default_entity_id: sensor.weather_station_temperature
+        unique_id: ha_energy_station_temperature
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: "{{ states('sensor.raw_temperature') | is_number }}"
+        state: "{{ states('sensor.raw_temperature') }}"
+        attributes:
+          lectura: "{{ states.sensor.raw_temperature.last_reported.isoformat() if states.sensor.raw_temperature else none }}"
+      - name: Weather station humidity
+        default_entity_id: sensor.weather_station_humidity
+        unique_id: ha_energy_station_humidity
+        device_class: humidity
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: "{{ states('sensor.raw_humidity') | is_number }}"
+        state: "{{ states('sensor.raw_humidity') }}"
+        attributes:
+          lectura: "{{ states.sensor.raw_humidity.last_reported.isoformat() if states.sensor.raw_humidity else none }}"
+      - name: Weather station dew point
+        default_entity_id: sensor.weather_station_dew_point
+        unique_id: ha_energy_station_dew_point
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: "{{ states('sensor.raw_dew_point') | is_number }}"
+        state: "{{ states('sensor.raw_dew_point') }}"
+        attributes:
+          lectura: "{{ states.sensor.raw_dew_point.last_reported.isoformat() if states.sensor.raw_dew_point else none }}"
+      - name: Weather station wind speed
+        default_entity_id: sensor.weather_station_wind_speed
+        unique_id: ha_energy_station_wind_speed
+        device_class: wind_speed
+        unit_of_measurement: "km/h"
+        state_class: measurement
+        availability: "{{ states('sensor.raw_wind_speed') | is_number }}"
+        state: "{{ states('sensor.raw_wind_speed') }}"
+        attributes:
+          lectura: "{{ states.sensor.raw_wind_speed.last_reported.isoformat() if states.sensor.raw_wind_speed else none }}"
+      - name: Weather station wind gust
+        default_entity_id: sensor.weather_station_wind_gust
+        unique_id: ha_energy_station_wind_gust
+        device_class: wind_speed
+        unit_of_measurement: "km/h"
+        state_class: measurement
+        availability: "{{ states('sensor.raw_wind_gust') | is_number }}"
+        state: "{{ states('sensor.raw_wind_gust') }}"
+        attributes:
+          lectura: "{{ states.sensor.raw_wind_gust.last_reported.isoformat() if states.sensor.raw_wind_gust else none }}"
+      - name: Weather station solar radiation
+        default_entity_id: sensor.weather_station_solar_radiation
+        unique_id: ha_energy_station_solar_radiation
+        device_class: irradiance
+        unit_of_measurement: "W/m²"
+        state_class: measurement
+        availability: "{{ states('sensor.raw_solar_radiation') | is_number }}"
+        state: "{{ states('sensor.raw_solar_radiation') }}"
+        attributes:
+          lectura: "{{ states.sensor.raw_solar_radiation.last_reported.isoformat() if states.sensor.raw_solar_radiation else none }}"
+      - name: Weather station soil moisture
+        default_entity_id: sensor.weather_station_soil_moisture
+        unique_id: ha_energy_station_soil_moisture
+        device_class: moisture
+        unit_of_measurement: "%"
+        state_class: measurement
+        availability: "{{ states('sensor.raw_soil_moisture') | is_number }}"
+        state: "{{ states('sensor.raw_soil_moisture') }}"
+        attributes:
+          lectura: "{{ states.sensor.raw_soil_moisture.last_reported.isoformat() if states.sensor.raw_soil_moisture else none }}"
+      - name: Weather station soil temperature
+        default_entity_id: sensor.weather_station_soil_temperature
+        unique_id: ha_energy_station_soil_temperature
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: "{{ states('sensor.raw_soil_temperature') | is_number }}"
+        state: "{{ states('sensor.raw_soil_temperature') }}"
+        attributes:
+          lectura: "{{ states.sensor.raw_soil_temperature.last_reported.isoformat() if states.sensor.raw_soil_temperature else none }}"
+      - name: Weather station rain 10min
+        default_entity_id: sensor.weather_station_rain_10min
+        unique_id: ha_energy_station_rain_10min
+        device_class: precipitation
+        unit_of_measurement: "mm"
+        state_class: measurement
+        availability: "{{ states('sensor.raw_rain_10min') | is_number }}"
+        state: "{{ states('sensor.raw_rain_10min') }}"
+        attributes:
+          lectura: "{{ states.sensor.raw_rain_10min.last_reported.isoformat() if states.sensor.raw_rain_10min else none }}"
+      - name: Lluvia hoy
+        default_entity_id: sensor.lluvia_hoy
+        unique_id: ha_energy_lluvia_hoy
+        device_class: precipitation
+        unit_of_measurement: mm
+        state_class: total_increasing
+        availability: "{{ states('sensor.rain_day_meter') | is_number }}"
+        state: "{{ states('sensor.rain_day_meter') | float | round(1) }}"
+        attributes:
+          fecha: "{{ now().date() | string }}"
+
+  - triggers:
+      - trigger: state
+        entity_id: sensor.weather_station_temperature
+      - trigger: time
+        at: "00:00:05"
+    sensor:
+      - name: Weather station day range
+        unique_id: ha_energy_station_day_range
+        state: "{{ now().date() | string }}"
+        attributes:
+          max: >-
+            {%- set v = states('sensor.weather_station_temperature') -%}
+            {%- set old = this.attributes.get('max') if this.attributes.get('date') == now().date() | string else none -%}
+            {{ ([old, v | float] | reject('none') | max) if v | is_number else old }}
+          min: >-
+            {%- set v = states('sensor.weather_station_temperature') -%}
+            {%- set old = this.attributes.get('min') if this.attributes.get('date') == now().date() | string else none -%}
+            {{ ([old, v | float] | reject('none') | min) if v | is_number else old }}
+          previous_date: >-
+            {%- set d = this.attributes.get('date') -%}
+            {{ d if d and d != now().date() | string else this.attributes.get('previous_date') }}
+          previous_max: >-
+            {%- set d = this.attributes.get('date') -%}
+            {{ this.attributes.get('max') if d and d != now().date() | string else this.attributes.get('previous_max') }}
+          previous_min: >-
+            {%- set d = this.attributes.get('date') -%}
+            {{ this.attributes.get('min') if d and d != now().date() | string else this.attributes.get('previous_min') }}
+          date: "{{ now().date() | string }}"
+
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: time
+        at: "00:05:00"
+    actions:
+      - variables:
+          ayer: "{{ (now() - timedelta(days=1)).date() | string }}"
+          ini7: "{{ (now() - timedelta(days=7)).date() | string }}"
+          ini30: "{{ (now() - timedelta(days=30)).date() | string }}"
+          ini31: "{{ (now() - timedelta(days=31)).date() | string }}"
+          ini_mes: "{{ now().strftime('%Y-%m-01') }}"
+          ini_hidro: "{{ now().year if now().month >= 10 else now().year - 1 }}-10-01"
+          dias_hidro: >-
+            {%- set d = now().date() -%}
+            {{ (d - (d.replace(month=10, day=1) if d.month >= 10 else d.replace(year=d.year - 1, month=10, day=1))).days }}
+          datos: "{{ state_attr('sensor.lluvia_30_dias', 'dias') or [] }}"
+          hidro: >-
+            {%- set s = 'sensor.lluvia_ano_hidrologico_hasta_ayer' -%}
+            {%- if dias_hidro > 30 and state_attr(s, 'inicio') == ini_hidro and states(s) | is_number -%}
+              {{ {'valor': states(s) | float, 'meses': state_attr(s, 'meses') or [],
+                  'dias_con_dato': state_attr(s, 'dias_con_dato')} }}
+            {%- else -%}
+              {{ {'lista': datos | selectattr('f', 'ge', ini_hidro) | selectattr('f', 'le', ayer) | list} }}
+            {%- endif -%}
+      - variables:
+          nuevos: >-
+            {%- set pp = state_attr('sensor.rain_day_meter', 'last_period') -%}
+            {%- set t = 'sensor.weather_station_day_range' -%}
+            {%- set ok = state_attr(t, 'previous_date') == ayer -%}
+            {%- set r = state_attr('sensor.rain_day_meter', 'last_reset') -%}
+            {%- set rl = as_local(as_datetime(r)) if r else none -%}
+            {%- set cierre_ok = rl is not none and rl.date() == now().date() and rl.hour == 0 and rl.minute < 5 -%}
+            {{ [{'f': ayer, 'pp': pp | float | round(1),
+                 'tmax': state_attr(t, 'previous_max') if ok else none,
+                 'tmin': state_attr(t, 'previous_min') if ok else none}] if cierre_ok and pp is not none and pp | is_number else [] }}
+          datos: >-
+            {%- set fs = nuevos | map(attribute='f') | list -%}
+            {{ (nuevos + (datos | rejectattr('f', 'in', fs) | list)) | sort(attribute='f') }}
+          hidro: >-
+            {%- set l = datos | selectattr('f', 'ge', ini_hidro) | selectattr('f', 'le', ayer) | list -%}
+            {%- if nuevos and (hidro.lista is defined or l | count >= (hidro.dias_con_dato or 0)) -%}{{ {'lista': l} }}
+            {%- else -%}{{ hidro }}{%- endif -%}
+    sensor:
+      - name: Lluvia ayer
+        unique_id: ha_energy_lluvia_ayer
+        device_class: precipitation
+        unit_of_measurement: mm
+        state: >-
+          {%- set x = datos | selectattr('f', 'eq', ayer) | map(attribute='pp') | list -%}
+          {{ x[0] if x else none }}
+        attributes:
+          fecha: "{{ ayer }}"
+          validado_hasta: "{{ datos | map(attribute='f') | max if datos else none }}"
+      - name: Lluvia 7 días
+        unique_id: ha_energy_lluvia_7_dias
+        device_class: precipitation
+        unit_of_measurement: mm
+        state: >-
+          {%- set l = datos | selectattr('f', 'ge', ini7) | selectattr('f', 'le', ayer) | list -%}
+          {{ (l | map(attribute='pp') | sum | round(1)) if l else none }}
+        attributes:
+          desde: "{{ ini7 }}"
+          hasta: "{{ ayer }}"
+          dias_periodo: 7
+          dias_con_dato: "{{ datos | selectattr('f', 'ge', ini7) | selectattr('f', 'le', ayer) | list | count }}"
+          validado_hasta: "{{ datos | map(attribute='f') | max if datos else none }}"
+      - name: Lluvia 30 días
+        unique_id: ha_energy_lluvia_30_dias
+        device_class: precipitation
+        unit_of_measurement: mm
+        state: >-
+          {%- set l = datos | selectattr('f', 'ge', ini30) | selectattr('f', 'le', ayer) | list -%}
+          {{ (l | map(attribute='pp') | sum | round(1)) if l else none }}
+        attributes:
+          desde: "{{ ini30 }}"
+          hasta: "{{ ayer }}"
+          dias_periodo: 30
+          dias_con_dato: "{{ datos | selectattr('f', 'ge', ini30) | selectattr('f', 'le', ayer) | list | count }}"
+          validado_hasta: "{{ datos | map(attribute='f') | max if datos else none }}"
+          dias: "{{ datos | selectattr('f', 'ge', ini31) | selectattr('f', 'le', ayer) | list }}"
+      - name: Días de lluvia 30 días
+        unique_id: ha_energy_dias_lluvia_30_dias
+        icon: mdi:calendar-weather
+        unit_of_measurement: días
+        state: >-
+          {%- set l = datos | selectattr('f', 'ge', ini30) | selectattr('f', 'le', ayer) | list -%}
+          {{ (l | selectattr('pp', 'ge', 1) | list | count) if l else none }}
+        attributes:
+          dias_periodo: 30
+          dias_con_dato: "{{ datos | selectattr('f', 'ge', ini30) | selectattr('f', 'le', ayer) | list | count }}"
+      - name: Lluvia mes hasta ayer
+        unique_id: ha_energy_lluvia_mes_hasta_ayer
+        device_class: precipitation
+        unit_of_measurement: mm
+        state: >-
+          {%- set l = datos | selectattr('f', 'ge', ini_mes) | selectattr('f', 'le', ayer) | list -%}
+          {%- if ayer < ini_mes -%}0
+          {%- elif l -%}{{ l | map(attribute='pp') | sum | round(1) }}
+          {%- else -%}{{ none }}{%- endif -%}
+        attributes:
+          desde: "{{ ini_mes }}"
+          hasta: "{{ ayer }}"
+          dias_periodo: "{{ now().day - 1 }}"
+          dias_con_dato: "{{ datos | selectattr('f', 'ge', ini_mes) | selectattr('f', 'le', ayer) | list | count }}"
+          validado_hasta: "{{ datos | map(attribute='f') | max if datos else none }}"
+      - name: Lluvia año hidrológico hasta ayer
+        unique_id: ha_energy_lluvia_hidro_hasta_ayer
+        device_class: precipitation
+        unit_of_measurement: mm
+        state: >-
+          {%- if hidro.lista is defined -%}
+            {{ (hidro.lista | map(attribute='pp') | sum | round(1)) if hidro.lista or dias_hidro == 0 else none }}
+          {%- elif hidro.dias_con_dato != 0 -%}{{ hidro.valor | round(1) }}
+          {%- else -%}{{ none }}{%- endif -%}
+        attributes:
+          inicio: "{{ ini_hidro }}"
+          hasta: "{{ ayer }}"
+          dias_periodo: "{{ dias_hidro }}"
+          dias_con_dato: "{{ hidro.lista | count if hidro.lista is defined else hidro.dias_con_dato }}"
+          validado_hasta: "{{ datos | map(attribute='f') | max if datos else none }}"
+          meses: >-
+            {%- if hidro.lista is defined -%}
+              {%- set ns = namespace(l=[], k=none, s=0, n=0) -%}
+              {%- for d in hidro.lista | sort(attribute='f') -%}
+                {%- if d.f[:7] != ns.k -%}
+                  {%- if ns.k -%}{%- set ns.l = ns.l + [{'mes': ns.k, 'pp': ns.s | round(1), 'dias': ns.n}] -%}{%- endif -%}
+                  {%- set ns.k = d.f[:7] -%}{%- set ns.s = 0 -%}{%- set ns.n = 0 -%}
+                {%- endif -%}
+                {%- set ns.s = ns.s + d.pp -%}{%- set ns.n = ns.n + 1 -%}
+              {%- endfor -%}
+              {%- if ns.k -%}{%- set ns.l = ns.l + [{'mes': ns.k, 'pp': ns.s | round(1), 'dias': ns.n}] -%}{%- endif -%}
+              {{ ns.l }}
+            {%- else -%}{{ hidro.meses }}{%- endif -%}
+
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: 7
+    actions:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.home
+        data:
+          type: hourly
+        response_variable: p
+        continue_on_error: true
+      - variables:
+          horas: >-
+            {%- set ns = namespace(l=[]) -%}
+            {%- if p is defined and p is mapping -%}
+              {%- for x in (p.get('weather.home') or {}).get('forecast', [])[:24]
+                    if x.temperature is number -%}
+                {%- set ns.l = ns.l + [{'t': x.temperature, 'h': x.datetime}] -%}
+              {%- endfor -%}
+            {%- endif -%}
+            {{ ns.l }}
+          minima: "{{ (horas | sort(attribute='t') | first) if horas else none }}"
+    sensor:
+      - name: Mínima prevista 24 h
+        unique_id: ha_energy_minima_prevista_24h
+        device_class: temperature
+        unit_of_measurement: "°C"
+        icon: mdi:snowflake-thermometer
+        availability: "{{ minima is mapping }}"
+        state: "{{ minima.t | round(1) if minima is mapping else none }}"
+        attributes:
+          hora: "{{ minima.h if minima is mapping else none }}"
+          horas_bajo_cero: "{{ horas | selectattr('t', 'le', 0) | list | count }}"
+
+  - binary_sensor:
+      - name: Helada medida
+        unique_id: ha_energy_helada_medida_station
+        device_class: cold
+        icon: mdi:snowflake-alert
+        delay_on: "00:15:00"
+        availability: >-
+          {%- set s = 'sensor.weather_station_temperature' -%}
+          {%- set l = state_attr(s, 'lectura') -%}
+          {%- set t = as_datetime(l) if l else none -%}
+          {{ states(s) | is_number and t is not none and (now() - t).total_seconds() < 1800 }}
+        state: >-
+          {%- set v = states('sensor.weather_station_temperature') | float(99) -%}
+          {{ v <= 0 or (this.state == 'on' and v < 1) }}
+        attributes:
+          temperatura: "{{ states('sensor.weather_station_temperature') | float(none) }}"
+          lectura: "{{ state_attr('sensor.weather_station_temperature', 'lectura') }}"
+          fuente: Estación meteorológica · medido a 1,5 m
+
+  - sensor:
+      - name: Riesgo de helada
+        unique_id: ha_energy_riesgo_de_helada
+        icon: mdi:snowflake-thermometer
+        availability: >-
+          {{ has_value('binary_sensor.helada_medida') or states('sensor.minima_prevista_24_h') | is_number }}
+        state: >-
+          {%- set med_ok = has_value('binary_sensor.helada_medida') -%}
+          {%- set t = states('sensor.weather_station_temperature') | float(none) if med_ok else none -%}
+          {%- set p = states('sensor.minima_prevista_24_h') | float(none) -%}
+          {%- set noche = now().hour >= 18 or now().hour < 10 -%}
+          {%- if is_state('binary_sensor.helada_medida', 'on') -%} helada_medida
+          {%- elif p is not none and p <= 0 -%} helada_prevista
+          {%- elif (p is not none and p <= 3) or (t is not none and noche and t <= 2.5) -%} riesgo
+          {%- else -%} sin_riesgo
+          {%- endif -%}
+        attributes:
+          medida_temperatura: >-
+            {{ states('sensor.weather_station_temperature') | float(none) if has_value('binary_sensor.helada_medida') else none }}
+          medida_lectura: >-
+            {{ state_attr('sensor.weather_station_temperature', 'lectura') if has_value('binary_sensor.helada_medida') else none }}
+          prevista_minima: "{{ states('sensor.minima_prevista_24_h') | float(none) }}"
+          prevista_hora: "{{ state_attr('sensor.minima_prevista_24_h', 'hora') }}"
+          prevista_horas_bajo_cero: "{{ state_attr('sensor.minima_prevista_24_h', 'horas_bajo_cero') }}"
+          fuentes: >-
+            {%- set f = [] -%}
+            {%- if has_value('binary_sensor.helada_medida') -%}{%- set f = f + ['medida'] -%}{%- endif -%}
+            {%- if states('sensor.minima_prevista_24_h') | is_number -%}{%- set f = f + ['prevista'] -%}{%- endif -%}
+            {{ f }}
+          motivo: >-
+            {%- set med_ok = has_value('binary_sensor.helada_medida') -%}
+            {%- set t = states('sensor.weather_station_temperature') | float(none) if med_ok else none -%}
+            {%- set p = states('sensor.minima_prevista_24_h') | float(none) -%}
+            {%- set noche = now().hour >= 18 or now().hour < 10 -%}
+            {%- set m = [] -%}
+            {%- if is_state('binary_sensor.helada_medida', 'on') -%}{%- set m = m + ['medida ≤ 0 °C'] -%}
+            {%- elif t is not none and noche and t <= 2.5 -%}{%- set m = m + ['medida ≤ 2,5 °C de noche'] -%}{%- endif -%}
+            {%- if p is not none and p <= 0 -%}{%- set m = m + ['prevista ≤ 0 °C'] -%}
+            {%- elif p is not none and p <= 3 -%}{%- set m = m + ['prevista ≤ 3 °C'] -%}{%- endif -%}
+            {{ m | join(' · ') if m else 'ninguno' }}
+
+  - sensor:
+      - name: Lluvia este mes
+        unique_id: ha_energy_lluvia_este_mes
+        device_class: precipitation
+        unit_of_measurement: mm
+        availability: >-
+          {%- set m = 'sensor.lluvia_mes_hasta_ayer' -%}
+          {%- set d = state_attr(m, 'desde') -%}
+          
+          {{ now().day == 1 or (states(m) | is_number and (d is none or d == now().strftime('%Y-%m-01'))) }}
+        state: >-
+          {%- set h = 'sensor.lluvia_hoy' -%}
+          {%- set base = states('sensor.lluvia_mes_hasta_ayer') | float(0) if now().day > 1 else 0 -%}
+          {%- set hoy = states(h) | float(0) if state_attr(h, 'fecha') == now().date() | string else 0 -%}
+          {{ (base + hoy) | round(1) }}
+        attributes:
+          desde: "{{ now().strftime('%Y-%m-01') }}"
+          incluye_hoy: >-
+            {{ states('sensor.lluvia_hoy') | is_number and state_attr('sensor.lluvia_hoy', 'fecha') == now().date() | string }}
+      - name: Lluvia año hidrológico
+        unique_id: ha_energy_lluvia_ano_hidrologico
+        device_class: precipitation
+        unit_of_measurement: mm
+        availability: >-
+          {%- set s = 'sensor.lluvia_ano_hidrologico_hasta_ayer' -%}
+          {%- set ini = (now().year if now().month >= 10 else now().year - 1) ~ '-10-01' -%}
+          {{ now().strftime('%m-%d') == '10-01' or (states(s) | is_number and state_attr(s, 'inicio') == ini) }}
+        state: >-
+          {%- set s = 'sensor.lluvia_ano_hidrologico_hasta_ayer' -%}
+          {%- set h = 'sensor.lluvia_hoy' -%}
+          {%- set ini = (now().year if now().month >= 10 else now().year - 1) ~ '-10-01' -%}
+          {%- set base = states(s) | float(0) if state_attr(s, 'inicio') == ini else 0 -%}
+          {%- set hoy = states(h) | float(0) if state_attr(h, 'fecha') == now().date() | string else 0 -%}
+          {{ (base + hoy) | round(1) }}
+        attributes:
+          inicio: "{{ (now().year if now().month >= 10 else now().year - 1) ~ '-10-01' }}"
+          incluye_hoy: >-
+            {{ states('sensor.lluvia_hoy') | is_number and state_attr('sensor.lluvia_hoy', 'fecha') == now().date() | string }}
+
