@@ -115,6 +115,12 @@ section{padding-block:var(--section)}
 .phones{display:grid;grid-template-columns:repeat(2,minmax(0,372px));justify-content:end;gap:clamp(14px,2vw,32px)}
 .phones .zoom{border:6px solid var(--ink);border-radius:30px}
 .month{margin-top:var(--gap)}
+.notice{display:flex;gap:16px;align-items:center;padding:18px 20px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);line-height:1.45}
+.notice img{width:44px;flex:none}
+.notice p:first-child{display:flex;justify-content:space-between;gap:12px}
+.notice span{color:var(--muted);font-size:var(--t-small)}
+.notice+figcaption{margin-top:16px}
+figure+.points{margin-top:28px}
 
 .origin{display:grid;grid-template-columns:1.1fr .9fr;gap:var(--gap);align-items:center}
 .origin .copy p:not(.topic){font-size:1.12rem;max-width:62ch;margin-top:16px}

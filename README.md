@@ -19,6 +19,8 @@ Tarjetas, paneles y automatizaciones de Home Assistant para placas solares, carg
 - **Un dato que falta no es un cero.** Si una lectura falta o es antigua, la regulación solar se detiene.
 - **Cada cifra, con su procedencia.** El panel solar distingue lo medido, lo calculado y lo estimado.
 - **Para cualquiera en casa.** La vista móvil usa letra grande y explica cada modo antes de elegirlo.
+- **Avisos directos al móvil.** Cuándo empieza o se para la carga y por qué, si sobra sol, si falla el inversor o si viene una helada. Requiere la app de Home Assistant y el paquete `notifications.yaml`; los avisos de carga están en `ev_charging.yaml`.
+- **Accesible desde cualquier lugar.** En la instalación original, el móvil se conecta a Home Assistant por VPN con Tailscale, sin abrir puertos en el router. Tailscale se configura aparte y no forma parte de este repositorio.
 
 ![Panel del cargador: modos de carga, flujo de energía entre sol, red, casa y coche, y motivo de la decisión del gestor](site/assets/cargador.webp)
 
