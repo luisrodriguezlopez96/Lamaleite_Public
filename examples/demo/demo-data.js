@@ -375,7 +375,7 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
   // se convierten en pestañas locales para evitar salir a una ruta inexistente.
   window.addEventListener('location-changed', () => {
     const part = window.location.pathname.split('/').filter(Boolean).pop();
-    const routes = { overview: 'overview', energy: 'energy', ev: 'ev-charging', 'ev-charging': 'ev-charging', weather: 'weather', mobile: 'mobile' };
+    const routes = { overview: 'overview', energy: 'energy', ev: 'ev-charging', 'ev-charging': 'ev-charging', ajustes: 'ev-charging', weather: 'weather', mobile: 'mobile' };
     if (routes[part]) {
       window.history.replaceState(null, '', basePath + '?board=' + encodeURIComponent(routes[part]));
       renderBoard(routes[part]);
@@ -386,83 +386,6 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
 
   seedDefaults();
   setCommonStates();
-
-  const hass = {
-    states: states,
-    themes: { darkMode: true },
-    language: 'es',
-    panels: {},
-    user: { is_admin: false },
-    locale: { language: 'es' },
-    config: { time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid', elevation: 100, unit_system: { temperature: '°C' } },
-    formatEntityState: (entity) => entity && entity.state !== undefined ? String(entity.state) : '—',
-    callService: async (domain, service, data) => {
-      const entityId = data && data.entity_id;
-      if (domain === 'input_select' && service === 'select_option' && entityId) {
-        put(entityId, data.option, get(entityId) ? get(entityId).attributes : {});
-        if (entityId === 'input_select.cargador_modo') {
-          put('sensor.cargador_decision', 'Modo ' + data.option, {});
-          put('sensor.cargador_proxima_accion', data.option === 'Manual' ? 'Esperando una orden manual' : 'Aplicar estrategia seleccionada', {});
-        }
-      } else if (domain === 'script' && service.indexOf('pausar') >= 0) {
-        put('sensor.ev_charger_status', 'Paused', {});
-        put('sensor.ev_charger_power', 0, kw);
-        put('sensor.cargador_potencia_wallbox_efectiva', 0, kw);
-        put('sensor.cargador_estado', 'Pausado', {});
-        put('sensor.cargador_decision', 'Carga detenida', {});
-        put('sensor.cargador_proxima_accion', 'Esperar nueva orden', {});
-        put('binary_sensor.ev_charging_active', 'off', {});
-        put('sensor.cargador_ultima_orden', iso(nowMs()), { accion: 'parar' });
-      } else if (domain === 'script' && service.indexOf('reanudar') >= 0) {
-        const amps = Number(get('input_number.cargador_corriente_manual')?.state || 16);
-        const power = Math.max(1.4, Math.min(7.2, amps * 0.23));
-        put('sensor.ev_charger_status', 'Charging', {});
-        put('sensor.ev_charger_power', power, kw);
-        put('sensor.cargador_potencia_wallbox_efectiva', power, kw);
-        put('sensor.cargador_estado', 'Cargando', {});
-        put('sensor.cargador_decision', 'Carga en curso', {});
-        put('sensor.cargador_proxima_accion', 'Mantener la carga', {});
-        put('binary_sensor.ev_charging_active', 'on', {});
-        put('sensor.cargador_ultima_orden', iso(nowMs()), { accion: 'cargar' });
-      } else if ((domain === 'input_number' || domain === 'number') && service === 'set_value' && entityId) {
-        put(entityId, data.value, get(entityId) ? get(entityId).attributes : {});
-        if (entityId === 'input_number.cargador_corriente_manual') put('sensor.cargador_corriente_objetivo', data.value, numberAttr('A'));
-      } else if (domain === 'input_boolean' && entityId) {
-        if (service === 'turn_on') put(entityId, 'on', {});
-        else if (service === 'turn_off') put(entityId, 'off', {});
-        else if (service === 'toggle') put(entityId, get(entityId)?.state === 'on' ? 'off' : 'on', {});
-      } else if ((domain === 'lock' || domain === 'switch') && entityId) {
-        put(entityId, service === 'lock' || service === 'turn_on' ? 'locked' : 'unlocked', {});
-      }
-      events.push({ entity_id: entityId || 'script.' + service, when: seconds(nowMs()), state: get(entityId)?.state || service, name: entityId || service, context_domain: domain, context_service: service });
-      refreshCards();
-      return { context: { id: 'demo-' + nowMs() } };
-    },
-    callWS: async (message) => {
-      const type = message && message.type;
-      if (type === 'history/history_during_period') return historyResponse(message);
-      if (type === 'recorder/statistics_during_period') return statisticsResponse(message);
-      if (type === 'logbook/get_events') return logbookResponse(message);
-      if (type === 'energy/get_prefs' || type === 'energy/info') return {};
-      if (type === 'energy/solar_forecast') return solarForecast();
-      return {};
-    },
-    connection: {
-      subscribeMessage: (callback, message) => {
-        const type = message && message.type;
-        if (type === 'weather/subscribe_forecast') {
-          const forecast = makeForecast(message.forecast_type || 'hourly');
-          window.setTimeout(() => callback({ forecast: forecast }), 20);
-        } else if (type === 'render_template') {
-          const result = templateResult(message.template || '');
-          window.setTimeout(() => callback({ result: JSON.stringify(result) }), 20);
-        }
-        return Promise.resolve(() => {});
-      },
-      subscribeEvents: async () => () => {},
-      sendMessagePromise: async () => ({})
-    }
-  };
 
   function historyResponse(message) {
     const ids = message.entity_ids || [];
@@ -476,7 +399,7 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
       for (let t = start; t <= end; t += step) {
         let v = valueAt(id, t);
         const entity = get(id);
-        if (v === null) v = entity ? Number(entity.state) : 0;
+        if (v === null) { const raw = entity ? entity.state : 0; const parsed = Number(raw); v = Number.isFinite(parsed) ? parsed : raw; }
         if (id === 'weather.home') v = 'partlycloudy';
         const attrs = entity ? Object.assign({}, entity.attributes) : {};
         if (id === 'weather.home') {
