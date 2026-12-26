@@ -53,7 +53,7 @@
 <div class="actions"><a class="btn main" href="../examples/demo/demo.html?board=overview">Abrir la demo</a><a class="btn" href="https://github.com/luisrodriguezlopez96/Lamaleite_Public">Ver el código</a></div>
 </div>
 <figure><a class="zoom" href="assets/casa.webp" data-alt="Panel de inicio: la vivienda con los datos de sol, consumo, red, cargador y coche encima"><picture><source media="(max-width:640px)" srcset="assets/casa-m.webp" width="774" height="560"><img src="assets/casa.webp" srcset="assets/casa-800.webp 800w,assets/casa-1280.webp 1280w,assets/casa.webp 1837w" sizes="(max-width:1000px) 94vw,(max-width:1760px) 63vw,1130px" width="1837" height="812" alt="Panel de inicio: la vivienda con los datos de sol, consumo, red, cargador y coche encima" fetchpriority="high"></picture></a>
-<figcaption>Panel de inicio. La imagen de la casa está creada con IA.</figcaption></figure>
+<figcaption>Panel de inicio. La imagen de la casa está creada con IA y los datos son ficticios.</figcaption></figure>
 <figure class="flow">
 <p><span><b>3,12 kW</b> del tejado</span></p>
 <div class="bar sun" aria-hidden="true"></div>
@@ -70,7 +70,7 @@
 <p>Lamaleite es el paraje donde está la casa de mis padres. Allí nací, allí me crié y allí vuelvo con frecuencia.</p>
 <p>Quería aprovechar lo que hoy permiten una instalación solar y la carga de un coche eléctrico, con una condición: crear algo sencillo, que funcione y que cualquiera pueda manejar.</p>
 </div>
-<blockquote>«Si necesitamos una IA para manipularlo o entenderlo, no es un software.»</blockquote>
+<blockquote>«Si necesitamos una IA para manejarlo o entenderlo, no es una herramienta del día a día.»</blockquote>
 </div></section>
 
 <section id="movil"><div class="wrap split">
@@ -87,6 +87,17 @@
 <figure class="shot"><a class="zoom" href="assets/sencillo-energia.webp"><img src="assets/sencillo-energia.webp" width="390" height="844" alt="Vista móvil de la energía: producción, consumo y resumen del día" loading="lazy"></a>
 <figcaption>La energía de la casa y el resumen del día.</figcaption></figure>
 </div>
+</div>
+<div class="wrap split half month">
+<div class="text"><h2>Te avisa en el móvil, <em>estés donde estés.</em></h2>
+<p class="lead">Las notificaciones llegan directas al teléfono. Y cuando quieres ver más, abres Home Assistant desde cualquier lugar.</p></div>
+<div>
+<figure><div class="notice"><img src="assets/favicon.svg" alt="" width="44" height="44"><div><p><b>⏸ La carga se ha parado</b><span>ahora</span></p><p>Pausada por el gestor. Sol 0,17 − casa 0,42 = sobran −0,25 kW · arranca con 0,20 kW y para por debajo de 0,05 kW. Sesión: 16,1 kWh.</p></div></div>
+<figcaption>Texto de un aviso real de la instalación original, abreviado.</figcaption></figure>
+<div class="points">
+<div><h3>Avisos con el motivo</h3><p>Cuándo empieza o se para la carga, si sobra sol para el coche, si el inversor deja de dar datos o si viene una helada. Y a las 8:00, el resumen de energía del día anterior.</p></div>
+<div><h3>Todo Home Assistant, también fuera de casa</h3><p>En la instalación original, el móvil se conecta a casa por VPN con Tailscale, sin abrir puertos en el router. Tailscale se instala y configura aparte: no forma parte del repositorio.</p></div>
+</div></div>
 </div></section>
 
 <section id="recarga" class="warm"><div class="wrap">
@@ -205,7 +216,7 @@
 </div></section>
 </main>
 
-<footer><div class="wrap"><p>Imágenes incluidas solo para mostrar la interfaz. La casa del panel de inicio está creada con IA. La demo usa datos ficticios.</p><p>Proyecto personal, sin relación comercial con las marcas que aparecen.</p></div></footer>
+<footer><div class="wrap"><p>Imágenes incluidas solo para mostrar la interfaz. La casa del panel de inicio está creada con IA y sus datos son ficticios. La demo también usa datos ficticios.</p><p>Proyecto personal, sin relación comercial con las marcas que aparecen.</p></div></footer>
 
 <dialog aria-label="Imagen ampliada" aria-describedby="pie"><div class="tools"><button type="button">Tamaño real</button><button type="button">Cerrar</button></div><div class="stage" tabindex="0" role="group" aria-label="Imagen"><img alt=""></div><p id="pie"></p></dialog>
 </body>
