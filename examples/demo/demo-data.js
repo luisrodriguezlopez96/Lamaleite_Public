@@ -394,7 +394,8 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
       for (let t = start; t <= end; t += step) {
         let v = valueAt(id, t);
         const entity = get(id);
-        if (v === null) { const raw = entity ? entity.state : 0; const parsed = Number(raw); v = Number.isFinite(parsed) ? parsed : raw; }
+        if (t >= end - step && entity) v = entity.state;
+        else if (v === null) { const raw = entity ? entity.state : 0; const parsed = Number(raw); v = Number.isFinite(parsed) ? parsed : raw; }
         if (id === 'weather.home') v = 'partlycloudy';
         const attrs = entity ? Object.assign({}, entity.attributes) : {};
         if (id === 'weather.home') {
@@ -427,6 +428,36 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
     else if (id.indexOf('coche_red') >= 0 || id.indexOf('energia_de_red_al_coche') >= 0) daily = 1.8;
     else if (id.indexOf('charger_session_energy') >= 0 || id.indexOf('historial') >= 0) daily = 6.4;
     else if (id.indexOf('lluvia') >= 0 || id.indexOf('rain') >= 0) daily = 0.3;
+
+    if (period === 'hour') {
+      const midpoint = t + 30 * 60000;
+      const pv = pvAt(midpoint);
+      const car = carAt();
+      const total = houseAt(midpoint) + car;
+      const balance = pv - total;
+      if (id.indexOf('solar_energy') >= 0 || id.indexOf('energia_fv') >= 0) {
+        return { change: Math.max(0, pv * 0.88) };
+      }
+      if (id.indexOf('grid_import') >= 0 || id.indexOf('red_importada') >= 0) {
+        return { change: Math.max(0, -balance) };
+      }
+      if (id.indexOf('grid_export') >= 0 || id.indexOf('red_exportada') >= 0) {
+        return { change: Math.max(0, balance) };
+      }
+      if (id.indexOf('home_energy') >= 0 || id.indexOf('energia_consumo') >= 0) {
+        return { change: total };
+      }
+      if (id.indexOf('coche_solar') >= 0 || id.indexOf('energia_solar_al_coche') >= 0) {
+        return { change: Math.min(car, Math.max(0, pv - houseAt(midpoint))) };
+      }
+      if (id.indexOf('coche_red') >= 0 || id.indexOf('energia_de_red_al_coche') >= 0) {
+        return { change: Math.max(0, car - Math.min(car, Math.max(0, pv - houseAt(midpoint)))) };
+      }
+      if (id.indexOf('charger_session_energy') >= 0 || id.indexOf('historial') >= 0) {
+        return { change: car };
+      }
+    }
+
     if (period === 'hour' && (id.indexOf('temperature') >= 0 || id.indexOf('humedad') >= 0)) {
       const h = d.getHours();
       const temp = 14.8 + 4.1 * Math.sin(((h - 8) / 24) * Math.PI * 2);
@@ -447,7 +478,6 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
     if (id.indexOf('wind') >= 0 || id.indexOf('viento') >= 0) return { mean: 8.1, min: 2.4, max: 19.2 };
     return { change: Math.max(0, daily * factor * (0.9 + 0.2 * Math.sin((d.getDate() + 2) / 31 * Math.PI * 2))) };
   }
-
   function statisticsResponse(message) {
     const ids = message.statistic_ids || [];
     const period = message.period || 'day';
