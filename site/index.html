@@ -1,58 +1,252 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Energy Dashboard para Home Assistant</title>
-<meta name="description" content="Paneles, tarjetas y automatizaciones de ejemplo para energía, recarga y monitorización en Home Assistant.">
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lamaleite: energía solar, coche eléctrico y casa en Home Assistant</title>
+<meta name="description" content="Paneles, tarjetas y automatizaciones de Home Assistant para que la casa cargue el coche con el sol que le sobra. Código abierto, en español.">
+<meta name="theme-color" content="#f2f5f8">
 <link rel="canonical" href="https://luisrodriguezlopez96.github.io/Lamaleite_Public/site/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
-<meta property="og:title" content="Energy Dashboard para Home Assistant">
-<meta property="og:description" content="Paneles, tarjetas y automatizaciones de ejemplo para energía, recarga y monitorización en Home Assistant.">
+<meta property="og:title" content="Lamaleite: energía solar, coche eléctrico y casa en Home Assistant">
+<meta property="og:description" content="Paneles, tarjetas y automatizaciones de Home Assistant para que la casa cargue el coche con el sol que le sobra.">
 <meta property="og:url" content="https://luisrodriguezlopez96.github.io/Lamaleite_Public/site/">
-<meta property="og:image" content="https://luisrodriguezlopez96.github.io/Lamaleite_Public/docs/images/demo-energy.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="900">
-<meta property="og:image:alt" content="Demostración del panel de energía con datos inventados">
+<meta property="og:image" content="https://luisrodriguezlopez96.github.io/Lamaleite_Public/site/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="De 3,12 kW solares, 2,69 van al coche y 0,42 a la casa">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--bg:#f4f7fa;--fg:#152232;--mut:#5c6b7d;--card:#fff;--line:#dfe6ee;--a:#2f6fc4}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1620;--fg:#e8eef6;--mut:#9aabc0;--card:#182230;--line:#2a374a;--a:#7eb0f0}}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,sans-serif}
-main{max-width:960px;margin:auto;padding:32px 18px}
-h1{font-size:clamp(28px,5vw,44px);line-height:1.15;margin:.2em 0}
-p{color:var(--mut)}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.box h3{margin:0 0 6px}
-figure{margin:24px 0}img,svg{max-width:100%;height:auto;border-radius:14px}
-img{border:1px solid var(--line)}figcaption{font-size:14px;color:var(--mut)}
-.phone{max-width:300px}
-.btns{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
-.btn{padding:11px 20px;border:2px solid var(--a);border-radius:10px;color:var(--a);font-weight:600;text-decoration:none}
-.btn.main{background:var(--a);color:var(--bg)}
-.btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
-</style></head><body><main>
-<h1>Energía, recarga y monitorización para Home Assistant</h1>
-<p>Tarjetas personalizadas, paneles YAML y paquetes de ejemplo que se adaptan a tus entidades. Interfaz en español.</p>
-<div class="btns"><a class="btn main" href="../examples/demo/demo.html">Ver demo</a><a class="btn" href="https://github.com/luisrodriguezlopez96/Lamaleite_Public">Ver en GitHub</a></div>
-<figure>
-<svg viewBox="0 0 800 300" role="img" aria-label="Diagrama conceptual del flujo de datos" font-family="system-ui,sans-serif" font-size="17" text-anchor="middle">
-<g fill="none" stroke="var(--a)" stroke-width="3"><path d="M190 70H300M190 150H300M190 230H300M500 150H610"/></g>
-<g fill="var(--card)" stroke="var(--line)" stroke-width="2"><rect x="20" y="40" width="170" height="60" rx="12"/><rect x="20" y="120" width="170" height="60" rx="12"/><rect x="20" y="200" width="170" height="60" rx="12"/><rect x="300" y="50" width="200" height="200" rx="16"/><rect x="610" y="120" width="170" height="60" rx="12"/></g>
-<g fill="var(--fg)"><text x="105" y="76">Inversor y red</text><text x="105" y="156">Cargador VE</text><text x="105" y="236">Estación meteo</text><text x="400" y="120" font-weight="700">Home Assistant</text><text x="400" y="160">Paquetes</text><text x="400" y="190">Automatizaciones</text><text x="695" y="156">Paneles</text></g>
-</svg>
-<figcaption>Diagrama conceptual.</figcaption>
+@font-face{font-family:"Roboto Flex";src:url(assets/roboto-flex.woff2) format("woff2");font-weight:400 800;font-stretch:75% 151%;font-display:swap}
+/* Colores con el mismo significado que en los paneles: sol, red, coche, casa */
+:root{--bg:#f2f5f8;--card:#fff;--ink:#172536;--body:#4a5a6d;--line:#d9e1e9;--sun:#e9a936;--grid:#2c6bc4;--car:#7657c9;--home:#5d6f84;--night:#08121f}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 "Roboto Flex",Roboto,system-ui,sans-serif}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
+img{display:block;width:100%;height:auto}
+a{color:var(--grid);text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--grid);outline-offset:3px;border-radius:4px}
+.wrap{width:min(1160px,100% - 2*clamp(18px,4vw,40px));margin-inline:auto}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;z-index:9;background:#fff;padding:8px 12px}
+
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:28px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;color:var(--ink);font-size:1.2rem;font-weight:700;font-stretch:115%;text-decoration:none}
+.brand img{width:30px}
+nav{display:flex;gap:24px}
+nav a{color:var(--body);text-decoration:none;padding-block:10px}
+nav a:hover{color:var(--ink);text-decoration:underline}
+
+h1,h2{font-stretch:118%;font-weight:750;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(2.2rem,6vw,4.5rem);line-height:1.04;max-width:17ch}
+h2{font-size:clamp(1.7rem,3.8vw,2.75rem);line-height:1.12;max-width:20ch}
+h3{font-size:1.1rem;font-weight:700;line-height:1.35}
+.lead{color:var(--body);font-size:clamp(1.05rem,1.6vw,1.25rem);max-width:60ch;margin-top:20px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-block;padding:12px 22px;border:2px solid var(--ink);border-radius:10px;color:var(--ink);font-weight:650;text-decoration:none}
+.btn.main{background:var(--ink);color:#fff}
+.btn:hover{background:var(--grid);border-color:var(--grid);color:#fff}
+.btn.small{padding:7px 15px}
+
+.hero{padding-block:clamp(40px,7vw,88px) clamp(48px,7vw,88px)}
+.flow{margin-top:clamp(40px,6vw,72px)}
+.flow p{display:flex;justify-content:space-between;gap:20px;font-size:clamp(1rem,2vw,1.3rem);line-height:1.3}
+.flow b{font-size:1.5em;font-stretch:112%;font-weight:750;letter-spacing:-.02em;white-space:nowrap}
+.flow p span:last-child:not(:first-child){text-align:right}
+.bar{display:flex;height:clamp(34px,5vw,60px)}
+.bar i{display:block}
+.bar.sun{margin-top:8px;background:var(--sun)}
+.bar.use{margin-bottom:10px;gap:4px;margin-top:4px}
+.bar.use i:first-child{flex:269;background:var(--car)}
+.bar.use i:last-child{flex:42;background:var(--home)}
+figcaption{color:var(--body);font-size:.92rem;max-width:75ch;margin-top:14px}
+@media (prefers-reduced-motion:no-preference){
+ .flow .bar{animation:fill .9s cubic-bezier(.2,.7,.2,1) both}
+ .flow .use{animation-delay:.55s}
+ @keyframes fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}
+
+section{padding-block:clamp(56px,8vw,104px)}
+.zoom{display:block;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:zoom-in}
+.head{margin-bottom:36px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 40px;margin-top:36px}
+.cols p,.pair p{color:var(--body)}
+.cols h3{margin-bottom:4px}
+.white{background:var(--card)}
+.pair{display:grid;grid-template-columns:5fr 7fr;gap:clamp(28px,5vw,72px);align-items:center}
+.pair.even{grid-template-columns:7fr 5fr;margin-top:40px}
+.pair .lead+h3{margin-top:28px}
+.pair h3+p+h3{margin-top:18px}
+
+.night{background:var(--night);color:#fff}
+.night .lead,.night figcaption{color:#b6c4d4}
+.night .zoom{border-color:#22344a;background:var(--night)}
+.night .zoom img{transform:scale(1.02)}
+.night :focus-visible{outline-color:#fff}
+
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,3vw,32px);align-items:start}
+.phones .zoom{border:6px solid var(--ink);border-radius:30px}
+.phones .zoom+.zoom{margin-top:56px}
+
+.repo{display:grid;grid-template-columns:7fr 5fr;gap:clamp(32px,6vw,80px)}
+.repo dl{border-top:1px solid var(--line)}
+.repo dl div{display:grid;grid-template-columns:9.5em 1fr;gap:20px;padding-block:14px;border-bottom:1px solid var(--line)}
+.repo dt{font-weight:700}
+.repo dd,.repo li{color:var(--body)}
+.repo ol{padding-left:1.3em;margin-top:12px}
+.repo li{padding:5px 0 5px 4px}
+.warn{margin-top:28px;padding:20px 22px;background:#fdf3dc;border-radius:12px}
+.warn p{margin-top:6px}
+
+footer{border-top:1px solid var(--line);padding-block:28px 40px;font-size:.92rem;color:var(--body)}
+footer p{max-width:80ch}
+footer p+p{margin-top:8px}
+
+dialog{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:64px 12px 16px;border:0;background:var(--night);color:#fff}
+dialog[open]{display:flex}
+.stage{flex:1;overflow:auto;display:flex}
+.stage img{width:auto;max-width:100%;max-height:100%;margin:auto;object-fit:contain;cursor:zoom-in}
+.stage.full img{max-width:none;max-height:none;cursor:zoom-out}
+dialog button{position:absolute;top:12px;right:14px;padding:8px 18px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-weight:650;cursor:pointer}
+dialog :focus-visible{outline-color:var(--sun)}
+
+@media (max-width:820px){
+ nav{display:none}
+ .pair,.pair.even,.repo{grid-template-columns:minmax(0,1fr)}
+ .cols{grid-template-columns:1fr}
+ .repo dl div{grid-template-columns:1fr;gap:2px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="#contenido"><img src="assets/favicon.svg" alt="" width="30" height="30">Lamaleite</a>
+<nav aria-label="Secciones"><a href="#casa">Casa</a><a href="#recarga">Recarga</a><a href="#solar">Solar</a><a href="#movil">Móvil</a><a href="#codigo">Código</a></nav>
+<a class="btn small" href="https://github.com/luisrodriguezlopez96/Lamaleite_Public">GitHub</a>
+</div></header>
+
+<main id="contenido">
+<div class="hero wrap">
+<h1>La casa carga el coche con el sol que le sobra</h1>
+<p class="lead">Lamaleite reúne placas, cargador, coche y meteorología en Home Assistant. Funciona en una casa real, y sus tarjetas, paneles y automatizaciones están aquí, generalizados para que los adaptes a la tuya.</p>
+<div class="actions"><a class="btn main" href="../examples/demo/demo.html">Abrir la demo</a><a class="btn" href="#codigo">Usarlo en tu casa</a></div>
+<figure class="flow">
+<p><span><b>3,12 kW</b> del tejado</span></p>
+<div class="bar sun" aria-hidden="true"></div>
+<div class="bar use" aria-hidden="true"><i></i><i></i></div>
+<p><span><b>2,69 kW</b> al coche</span><span><b>0,42 kW</b> a la casa</span></p>
+<figcaption>Sábado 26 de diciembre de 2026, 14:39. Sin comprar nada a la red en ese momento.</figcaption>
 </figure>
-<div class="grid">
-<div class="box"><h3>Energía</h3><p>Producción, consumo, compra y venta, contadores diarios y excedente.</p></div>
-<div class="box"><h3>Recarga VE</h3><p>Modos manual, rápida, excedente y solar + red, con modo de observación.</p></div>
-<div class="box"><h3>Meteorología</h3><p>Estación local adaptable, lluvia acumulada y riesgo de helada.</p></div>
-<div class="box"><h3>Sistema</h3><p>Base de datos, copias y avisos con tarjetas estándar.</p></div>
 </div>
-<h2>Demostraciones</h2>
-<p>Imágenes generadas con datos inventados. No son capturas de una instalación real.</p>
-<figure><img src="../docs/images/demo-energy.png" alt="Demostración del panel de energía"><figcaption>Demostración · energía</figcaption></figure>
-<figure><img src="../docs/images/demo-ev-charging.png" alt="Demostración del panel de recarga"><figcaption>Demostración · recarga</figcaption></figure>
-<figure class="phone"><img src="../docs/images/demo-mobile.png" alt="Demostración de la vista móvil"><figcaption>Demostración · móvil</figcaption></figure>
-<h2>Antes de usarlo</h2>
-<p>La versión generalizada todavía no se ha probado en un Home Assistant real, y la carga automática actúa sobre un equipo físico. Lee la instalación y la guía de seguridad del repositorio.</p>
-</main></body></html>
+
+<section id="casa" class="white"><div class="wrap">
+<div class="head"><h2>Toda la casa en una pantalla</h2>
+<p class="lead">La portada coloca cada dato en su sitio: el sol sobre el tejado, la carga junto al coche y la red en la entrada.</p></div>
+<figure><a class="zoom" href="assets/casa.webp"><img src="assets/casa.webp" srcset="assets/casa-800.webp 800w,assets/casa.webp 1837w" sizes="(max-width:1240px) 92vw,1160px" width="1837" height="812" alt="Portada con la vivienda de fondo y los datos de sol, consumo, red, cargador y coche encima" loading="lazy"></a>
+<figcaption>Imagen de la casa creada con IA y datos ficticios. En tu instalación pones la imagen que quieras.</figcaption></figure>
+</div></section>
+
+<section id="recarga"><div class="wrap">
+<div class="head"><h2>Ajusta la recarga y te dice por qué</h2>
+<p class="lead">El gestor calcula el excedente, fija la intensidad del cargador y deja escrito el motivo de cada decisión.</p></div>
+<figure><a class="zoom" href="assets/cargador.webp"><picture><source media="(max-width:640px)" srcset="assets/cargador-m.webp" width="452" height="501"><img src="assets/cargador.webp" width="1143" height="659" alt="Panel del cargador: modos de carga, flujo de energía entre sol, red, casa y coche, y decisión del gestor automático" loading="lazy"></picture></a></figure>
+<div class="cols">
+<div><h3>Cuatro modos</h3><p>Excedente solar, solar + red, carga rápida y manual.</p></div>
+<div><h3>Observa antes de actuar</h3><p>Puedes dejarlo unos días mostrando lo que haría, sin enviar órdenes al cargador.</p></div>
+<div><h3>Un dato que falta no es un cero</h3><p>Si una lectura falta o es antigua, la regulación solar se detiene.</p></div>
+</div>
+</div></section>
+
+<section class="night"><div class="wrap">
+<div class="head"><h2>El coche, en el mismo sitio</h2>
+<p class="lead">Batería, autonomía, estado y mandos, con confirmación antes de abrir, cerrar o climatizar.</p></div>
+<figure><a class="zoom" href="assets/mercedes-glc.webp"><picture><source media="(max-width:640px)" srcset="assets/mercedes-glc-m.webp" width="522" height="300"><img src="assets/mercedes-glc.webp" width="1154" height="602" alt="Panel del Mercedes GLC: 53 % de batería, 267 km de autonomía, carga en curso y mandos" loading="lazy"></picture></a>
+<figcaption>Este panel es solo de la instalación original. No está en el repositorio porque depende de los datos de un fabricante.</figcaption></figure>
+</div></section>
+
+<section id="solar"><div class="wrap">
+<div class="head"><h2>Cada kilovatio, con su procedencia</h2>
+<p class="lead">El panel solar muestra el flujo en directo y marca qué cifras están medidas, cuáles calculadas y cuáles estimadas.</p></div>
+<figure><a class="zoom" href="assets/solar-ahora.webp"><picture><source media="(max-width:640px)" srcset="assets/solar-ahora-m.webp" width="378" height="422"><img src="assets/solar-ahora.webp" width="1143" height="540" alt="Panel solar: flujo en directo, producción del día, compra y venta a la red y autosuficiencia del 75 %" loading="lazy"></picture></a></figure>
+<div class="pair even">
+<a class="zoom" href="assets/solar-flujos.webp"><img src="assets/solar-flujos.webp" width="760" height="297" alt="Diagrama de flujos del mes: 204 kWh solares y 241 kWh comprados se reparten entre consumo de la casa y venta" loading="lazy"></a>
+<div><h3>Y el mes entero, de un vistazo</h3><p>En diciembre, 204 kWh salieron del tejado y 241 kWh de la red. El histórico enseña adónde fue cada parte, por día, semana, mes o año.</p></div>
+</div>
+</div></section>
+
+<section id="meteo" class="white"><div class="wrap pair">
+<div><h2>El tiempo que hace y el que viene</h2>
+<p class="lead">La medición de una estación cercana y la previsión van separadas, para que siempre sepas qué es cada cifra.</p>
+<h3>Traducido a decisiones</h3><p>Si hoy conviene cargar el coche con sol, o si es buen momento para tender.</p>
+<h3>Avisos útiles</h3><p>Lluvia acumulada y riesgo de helada.</p></div>
+<a class="zoom" href="assets/meteo.webp"><picture><source media="(max-width:640px)" srcset="assets/meteo-m.webp" width="401" height="352"><img src="assets/meteo.webp" width="752" height="774" alt="Panel de meteorología: 10,1 °C medidos, previsión por horas y por días" loading="lazy"></picture></a>
+</div></section>
+
+<section id="movil"><div class="wrap pair">
+<div><h2>Para que lo use cualquiera en casa</h2>
+<p class="lead">Una vista móvil con letra grande y palabras claras. Cada modo de carga explica lo que hace antes de que lo elijas.</p></div>
+<div class="phones">
+<a class="zoom" href="assets/sencillo-cargador.webp"><img src="assets/sencillo-cargador.webp" width="390" height="844" alt="Vista móvil del cargador: cargando con energía solar y botón para detener la carga" loading="lazy"></a>
+<a class="zoom" href="assets/sencillo-energia.webp"><img src="assets/sencillo-energia.webp" width="390" height="844" alt="Vista móvil de la energía: producción, consumo y resumen del día" loading="lazy"></a>
+</div>
+</div></section>
+
+<section id="codigo" class="white"><div class="wrap">
+<div class="head"><h2>Llévatelo a tu Home Assistant</h2>
+<p class="lead">El repositorio contiene una versión generalizada, sin los datos ni las particularidades de la casa original. Puedes instalar solo las partes que te interesen.</p></div>
+<div class="repo">
+<div>
+<dl>
+<div><dt>5 tarjetas</dt><dd>Vista general, energía, recarga, meteorología y móvil. JavaScript sin dependencias ni HACS.</dd></div>
+<div><dt>6 paneles</dt><dd>Ejemplos en YAML listos para adaptar.</dd></div>
+<div><dt>5 paquetes</dt><dd>Energía, recarga, meteorología, sistema y notificaciones.</dd></div>
+<div><dt>Tema</dt><dd>Claro y oscuro.</dd></div>
+<div><dt>Licencia MIT</dt><dd>Úsalo, cámbialo y compártelo.</dd></div>
+</dl>
+<div class="actions"><a class="btn main" href="https://github.com/luisrodriguezlopez96/Lamaleite_Public">Ver el código en GitHub</a><a class="btn" href="../examples/demo/demo.html">Abrir la demo</a></div>
+</div>
+<div>
+<h3>Por dónde empezar</h3>
+<ol>
+<li><a href="https://github.com/luisrodriguezlopez96/Lamaleite_Public/blob/main/docs/installation.md">Instala las tarjetas y los paquetes</a></li>
+<li><a href="https://github.com/luisrodriguezlopez96/Lamaleite_Public/blob/main/docs/entities/README.md">Comprueba qué entidades necesitas</a></li>
+<li><a href="https://github.com/luisrodriguezlopez96/Lamaleite_Public/blob/main/docs/adapting.md">Adáptalo a tus equipos</a></li>
+<li><a href="https://github.com/luisrodriguezlopez96/Lamaleite_Public/blob/main/docs/security.md">Lee la guía de seguridad</a></li>
+</ol>
+<div class="warn"><h3>Antes de activar la carga automática</h3><p>La versión generalizada aún no se ha probado en un Home Assistant real, y envía órdenes a un equipo físico. Está desarrollada sobre la integración Wallbox. Empieza en modo de observación.</p></div>
+</div>
+</div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><p>La portada de la casa usa una imagen creada con IA y datos ficticios. La demo también usa datos inventados. Las demás capturas son de la instalación original, tomadas el 26 de diciembre de 2026.</p><p>Proyecto personal e independiente, sin relación comercial con las marcas que aparecen.</p></div></footer>
+
+<dialog aria-label="Imagen ampliada"><button type="button">Cerrar</button><div class="stage"><img alt=""></div></dialog>
+<script>
+(() => {
+  const box = document.querySelector('dialog'), stage = box.querySelector('.stage'), img = stage.querySelector('img');
+  if (!box.showModal) return; // sin <dialog>, el enlace abre la imagen
+  document.querySelectorAll('a.zoom').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    img.src = a.href;
+    img.alt = a.querySelector('img').alt;
+    stage.classList.remove('full');
+    box.showModal();
+    document.body.style.overflow = 'hidden';
+  }));
+  img.addEventListener('click', () => stage.classList.toggle('full'));
+  stage.addEventListener('click', (e) => { if (e.target === stage) box.close(); });
+  box.querySelector('button').addEventListener('click', () => box.close());
+  box.addEventListener('close', () => { document.body.style.overflow = ''; });
+})();
+</script>
+</body>
+</html>
