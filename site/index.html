@@ -2,6 +2,17 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Energy Dashboard para Home Assistant</title>
 <meta name="description" content="Paneles, tarjetas y automatizaciones de ejemplo para energía, recarga y monitorización en Home Assistant.">
+<link rel="canonical" href="https://luisrodriguezlopez96.github.io/Lamaleite_Public/site/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Energy Dashboard para Home Assistant">
+<meta property="og:description" content="Paneles, tarjetas y automatizaciones de ejemplo para energía, recarga y monitorización en Home Assistant.">
+<meta property="og:url" content="https://luisrodriguezlopez96.github.io/Lamaleite_Public/site/">
+<meta property="og:image" content="https://luisrodriguezlopez96.github.io/Lamaleite_Public/docs/images/demo-energy.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="Demostración del panel de energía con datos inventados">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--bg:#f4f7fa;--fg:#152232;--mut:#5c6b7d;--card:#fff;--line:#dfe6ee;--a:#2f6fc4}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1620;--fg:#e8eef6;--mut:#9aabc0;--card:#182230;--line:#2a374a;--a:#7eb0f0}}
@@ -15,9 +26,14 @@ p{color:var(--mut)}
 figure{margin:24px 0}img,svg{max-width:100%;height:auto;border-radius:14px}
 img{border:1px solid var(--line)}figcaption{font-size:14px;color:var(--mut)}
 .phone{max-width:300px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+.btn{padding:11px 20px;border:2px solid var(--a);border-radius:10px;color:var(--a);font-weight:600;text-decoration:none}
+.btn.main{background:var(--a);color:var(--bg)}
+.btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 </style></head><body><main>
 <h1>Energía, recarga y monitorización para Home Assistant</h1>
 <p>Tarjetas personalizadas, paneles YAML y paquetes de ejemplo que se adaptan a tus entidades. Interfaz en español.</p>
+<div class="btns"><a class="btn main" href="../examples/demo/demo.html">Ver demo</a><a class="btn" href="https://github.com/luisrodriguezlopez96/Lamaleite_Public">Ver en GitHub</a></div>
 <figure>
 <svg viewBox="0 0 800 300" role="img" aria-label="Diagrama conceptual del flujo de datos" font-family="system-ui,sans-serif" font-size="17" text-anchor="middle">
 <g fill="none" stroke="var(--a)" stroke-width="3"><path d="M190 70H300M190 150H300M190 230H300M500 150H610"/></g>
