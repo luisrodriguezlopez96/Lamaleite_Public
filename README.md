@@ -14,7 +14,7 @@ Paneles, tarjetas personalizadas y paquetes YAML de ejemplo para Home Assistant:
 - La lógica de carga se desarrolló sobre la integración **Wallbox** de Home Assistant (nombres de estado en inglés como `Charging` o `Paused`, entidades `number`, `switch`, `lock` y `select`). No se afirma compatibilidad con ningún otro cargador.
 - La interfaz y los identificadores de ayudantes (`cargador_*`, `lluvia_*`) están en español. No hay traducciones.
 - No incluye tarjeta específica de vehículo ni registro de viajes: dependían del formato de datos de un fabricante. Ver [procedencia](docs/provenance.md).
-- **Sin licencia todavía.** Hasta que el propietario publique una, se aplican todos los derechos reservados.
+- **Licencia MIT.** Consulta [LICENSE](LICENSE).
 
 ## Contenido
 
