@@ -382,11 +382,6 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
     }
   });
 
-  document.getElementById('demo-scenario').addEventListener('change', (ev) => setScenario(ev.target.value));
-
-  seedDefaults();
-  setCommonStates();
-
   function historyResponse(message) {
     const ids = message.entity_ids || [];
     const start = Date.parse(message.start_time) || nowMs() - 24 * 3600000;
