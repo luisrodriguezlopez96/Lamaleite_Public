@@ -26,7 +26,7 @@ Son mínimos deducidos del código de Home Assistant; los paquetes no se han pro
 ## Pasos
 
 1. Haz una copia de seguridad de Home Assistant.
-2. Copia `www/cards/*.js` y `www/images/home-demo.svg` a `/config/www/ha-energy/`, y `themes/ha-energy.yaml` a `/config/themes/`.
+2. Copia `www/cards/*.js` y `www/images/*.webp` a `/config/www/ha-energy/`, y `themes/ha-energy.yaml` a `/config/themes/`.
 3. Añade cada tarjeta que uses en **Ajustes → Paneles → Recursos** como *Módulo JavaScript*: `/local/ha-energy/ha-energy-overview-card.js`, etc.
 4. Copia los paquetes que quieras a `/config/packages/` y activa los paquetes:
 

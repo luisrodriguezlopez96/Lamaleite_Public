@@ -1,108 +1,149 @@
-/* Marca compartida con site/styles.css: Fraunces, Inter, azul marino y dorado. */
+/* Dentro del panel mandan los colores de themes/ha-energy.yaml; la marca Lamaleite solo aparece en la franja. */
 @font-face { font-family: Fraunces; src: url(../../site/assets/fraunces.woff2) format("woff2"); font-weight: 400 650; font-display: swap; }
 @font-face { font-family: Inter; src: url(../../site/assets/inter.woff2) format("woff2"); font-weight: 400 750; font-display: swap; }
 :root {
+  color-scheme: light;
+  --ha-card-border-radius: 20px;
+  --ha-card-border-width: 1px;
+  --success-color: #269b6b;
+  --warning-color: #e9a936;
+  --error-color: #d95757;
+  --info-color: #3478d4;
+  --energy-solar-color: #e9a936;
+  --energy-grid-consumption-color: #3478d4;
+  --energy-grid-return-color: #269b6b;
+  --primary-color: #3478d4;
+  --accent-color: #e9a936;
+  --primary-background-color: #f2f5f8;
+  --lovelace-background: #f2f5f8;
+  --secondary-background-color: #f8fafc;
+  --card-background-color: #ffffff;
+  --ha-card-background: #ffffff;
+  --primary-text-color: #172536;
+  --secondary-text-color: #718092;
+  --divider-color: #e4eaf0;
+  --ha-card-border-color: #e4eaf0;
+  --ha-card-box-shadow: 0 12px 35px rgba(22, 43, 65, 0.065);
+  --app-header-background-color: #fbfcfe;
+  --app-header-text-color: #172536;
+  --sidebar-background-color: #fbfcfe;
+  --sidebar-text-color: #667585;
+  --sidebar-selected-icon-color: #3478d4;
+  --sidebar-selected-text-color: #3478d4;
+  --green-color: #269b6b;
+  --blue-color: #3478d4;
+  --amber-color: #e9a936;
+  --red-color: #d95757;
+  --franja: 40px;
+  --cab: 56px;
+  --menu: 256px;
+  --header-height: 96px;
+  font-family: Roboto, Inter, system-ui, sans-serif;
+}
+:root.oscuro {
   color-scheme: dark;
-  --demo-bg: #101b23;
-  --demo-sidebar: #17252f;
-  --demo-surface: #121d2a;
-  --demo-surface-2: #172433;
-  --demo-line: #263648;
-  --demo-text: #e8eff7;
-  --demo-muted: #9aabba;
-  --demo-dim: #718295;
-  --demo-accent: #e8b75a;
-  --demo-green: #4fc49a;
-  --demo-amber: #e6b45e;
-  --primary-text-color: #e8eff7;
-  --secondary-text-color: #9aabba;
-  --card-background-color: #172433;
-  --ha-card-background: #172433;
-  --divider-color: #2a394a;
-  --primary-color: #65b5ef;
-  --primary-background-color: #111b27;
-  --secondary-background-color: #1a2838;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --primary-color: #5b9be6;
+  --accent-color: #f0b54a;
+  --primary-background-color: #0f1823;
+  --lovelace-background: #0f1823;
+  --secondary-background-color: #16212e;
+  --card-background-color: #18242f;
+  --ha-card-background: #18242f;
+  --primary-text-color: #e6edf3;
+  --secondary-text-color: #9aa8b6;
+  --divider-color: #263443;
+  --ha-card-border-color: #263443;
+  --ha-card-box-shadow: none;
+  --app-header-background-color: #121c27;
+  --app-header-text-color: #e6edf3;
+  --sidebar-background-color: #121c27;
+  --sidebar-text-color: #9aa8b6;
+  --sidebar-selected-icon-color: #5b9be6;
+  --sidebar-selected-text-color: #5b9be6;
+  --green-color: #3bb581;
+  --blue-color: #5b9be6;
+  --amber-color: #f0b54a;
+  --red-color: #e06b6b;
 }
-* { box-sizing: border-box; }
-html { min-width: 320px; background: var(--demo-bg); }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--demo-bg); color: var(--demo-text); font-size: 14px; }
-a { color: inherit; }
-button, select { font: inherit; }
-.app-shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
-.sidebar { position: sticky; top: 0; height: 100vh; padding: 27px 17px 18px; display: flex; flex-direction: column; background: var(--demo-sidebar); border-right: 1px solid #1d2b3a; }
-.brand { display: flex; gap: 12px; align-items: center; padding: 0 10px 31px; text-decoration: none; }
-.brand-copy { display: grid; gap: 3px; line-height: 1.1; }
-.brand-copy strong { font: 600 20px/1.1 Fraunces, Georgia, serif; color: #fff; }
-.brand-copy small { color: #b6c3cc; font-size: 12px; }
-.brand:hover small { color: var(--demo-accent); text-decoration: underline; }
-:focus-visible { outline: 3px solid var(--demo-accent); outline-offset: 2px; }
-.nav-list { display: grid; gap: 6px; }
-.nav-list a { min-height: 44px; padding: 0 12px; display: flex; gap: 12px; align-items: center; border: 1px solid transparent; border-radius: 10px; text-decoration: none; color: #c0ccd4; font-size: 14px; font-weight: 550; transition: background .16s ease, color .16s ease, border-color .16s ease; }
-.nav-list a:hover { background: #182637; color: #f2f7fc; }
-.nav-list a.active { background: #24384a; color: #fff; border-color: #3b5266; }
-.nav-icon { width: 21px; display: inline-flex; align-items: center; justify-content: center; color: #8ca4b9; line-height: 1; }
-.nav-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.nav-list a.active .nav-icon { color: var(--demo-accent); }
-.sidebar-spacer { flex: 1; min-height: 24px; }
-.sidebar-note { display: flex; gap: 10px; padding: 13px 11px; border: 1px solid #293849; border-radius: 12px; background: #131f2c; }
-.note-icon { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: var(--demo-accent); border: 1px solid #7d6a44; font-size: 12px; font-weight: 800; }
-.sidebar-note strong { display: block; margin: 1px 0 5px; font-size: 13px; color: #dce7f1; }
-.sidebar-note p { margin: 0; color: #b0bec9; font-size: 12px; line-height: 1.5; }
-.repo-link { display: flex; justify-content: space-between; padding: 17px 10px 2px; color: #b0bec9; font-size: 13px; text-decoration: none; }
-.repo-link:hover { color: #d8eaf8; }
-.workspace { min-width: 0; }
-.topbar { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0 clamp(20px,3vw,48px); border-bottom: 1px solid #1d2b3a; background: var(--demo-bg); }
-.topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; color: #b0bec9; font-size: 13px; font-weight: 600; }
-.simulation-pill { display: inline-flex; gap: 8px; align-items: center; padding: 7px 10px; border: 1px solid #6b5a35; border-radius: 999px; background: #2a2618; color: #f0d7a2; font-size: 12px; }
-.simulation-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--demo-accent); }
-.topbar-time { min-width: 48px; color: #d6e1eb; font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .04em; text-align: right; }
-.main-content { width: min(100%, 1600px); margin: 0 auto; padding: 35px clamp(20px,3vw,48px) 25px; }
-.page-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin: 0 0 19px; }
-.heading-copy h1 { margin: 0 0 6px; color: #fff; font: 500 clamp(28px,3vw,40px)/1.1 Fraunces, Georgia, serif; letter-spacing: -.025em; }
-.heading-copy p { margin: 0; color: #b0bec9; font-size: 15px; }
-.scenario-control { min-width: 190px; display: grid; gap: 6px; color: #b0bec9; font-size: 13px; font-weight: 600; }
-.scenario-control select { width: 100%; height: 44px; padding: 0 34px 0 12px; font-size: 14px; border: 1px solid #34485c; border-radius: 9px; background: #142232; color: #e2edf7; }
-.demo-disclaimer { display: flex; align-items: center; gap: 11px; padding: 11px 14px; margin: 0 0 21px; border: 1px solid #5b4b2d; border-radius: 10px; background: #211e19; color: #cbbd9e; }
-.disclaimer-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: #584528; color: #f1c778; font-size: 17px; }
-.demo-disclaimer p { margin: 0; font-size: 13px; line-height: 1.55; }
-.demo-disclaimer strong { color: #f0d7a2; }
-.cards-area { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; }
-.cards-area > * { min-width: 0; width: 100%; }
-.cards-area ha-energy-overview-card,
-.cards-area ha-energy-solar-card,
-.cards-area ha-energy-ev-charger-card,
-.cards-area ha-energy-ev-charger-graficas-card,
-.cards-area ha-energy-ev-charger-ajustes-card,
-.cards-area ha-energy-weather-card,
-.cards-area ha-energy-simple-card { display: block; min-width: 0; }
-.cards-area ha-card { border: 1px solid #2a394a; border-radius: 15px; }
-.page-footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; padding: 15px 2px 0; border-top: 1px solid #1e2c3b; color: #a3b2be; font-size: 13px; }
-body.is-mobile-board .main-content { max-width: 920px; }
-body.is-mobile-board .cards-area { width: min(100%, 440px); margin: 0 auto; padding: 10px; border: 1px solid #3a4b5e; border-radius: 27px; background: #050a10; box-shadow: 0 18px 55px #0008; }
-body.is-mobile-board .cards-area > * { overflow: hidden; border-radius: 18px; }
-noscript { display: block; padding: 24px; color: #fff; }
 
-@media (max-width: 920px) {
-  .app-shell { grid-template-columns: minmax(0,1fr); align-content: start; }
-  .sidebar { position: sticky; z-index: 20; top: 0; height: auto; padding: 12px 16px 9px; border-right: 0; border-bottom: 1px solid #263648; }
-  .brand { padding: 0 3px 10px; }
-  .brand img { width: 34px; height: 34px; }
-  .sidebar-spacer, .sidebar-note, .repo-link { display: none; }
-  .nav-list { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: none; }
-  .nav-list::-webkit-scrollbar { display: none; }
-  .nav-list a { flex: 0 0 auto; min-height: 44px; padding: 0 12px; gap: 7px; border-radius: 8px; font-size: 13px; }
-  .nav-icon { width: 17px; } .nav-icon svg { width: 16px; height: 16px; }
-  .topbar { height: 48px; padding: 0 17px; }
-  .main-content { padding: 24px 16px 20px; }
+* { box-sizing: border-box; }
+html { min-width: 320px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--primary-background-color); color: var(--primary-text-color); font-size: 14px; }
+button, select { font: inherit; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+svg { fill: currentColor; }
+
+/* ---------- Franja de Lamaleite ---------- */
+.franja { position: sticky; top: 0; z-index: 12; height: var(--franja); display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #f5f0e7; color: #24221f; border-bottom: 1px solid #e3dacd; font-family: Inter, system-ui, sans-serif; font-size: 13px; color-scheme: light; }
+.franja :focus-visible { outline-color: #a35a00; }
+.marca { display: flex; align-items: center; gap: 8px; min-height: var(--franja); color: inherit; text-decoration: none; white-space: nowrap; }
+.marca strong { font: 600 17px/1 Fraunces, Georgia, serif; }
+.marca span { color: #a35a00; font-weight: 600; }
+.marca:hover span { text-decoration: underline; }
+.aviso { flex: 1; margin: 0; color: #5c5851; font-size: 12px; text-align: center; white-space: nowrap; }
+.demo-controls { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+.demo-controls label { display: flex; align-items: center; gap: 6px; color: #5c5851; font-size: 12px; }
+.demo-controls select { height: 30px; padding: 0 6px; border: 1px solid #8f8577; border-radius: 8px; background: #fffefa; color: #24221f; font-size: 13px; }
+.reloj { min-width: 38px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ---------- Marco al estilo de Home Assistant ---------- */
+.ha { display: grid; grid-template-columns: var(--menu) minmax(0, 1fr); min-height: calc(100vh - var(--franja)); }
+.plegado { --menu: 56px; }
+.icono { flex: none; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.icono:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.icono svg, .lateral a svg, .pestanas svg { flex: none; width: 24px; height: 24px; }
+.lateral { position: sticky; top: var(--franja); z-index: 11; height: calc(100vh - var(--franja)); display: flex; flex-direction: column; overflow: hidden auto; background: var(--sidebar-background-color); border-right: 1px solid var(--divider-color); color: var(--sidebar-text-color); }
+.lateral-cab { flex: none; height: var(--cab); display: flex; align-items: center; gap: 8px; padding: 0 4px; border-bottom: 1px solid var(--divider-color); color: var(--primary-text-color); font-size: 20px; white-space: nowrap; }
+.lateral nav, .lateral-pie { display: grid; gap: 4px; padding: 8px 4px; }
+.lateral-pie { margin-top: auto; }
+.lateral a { height: 44px; display: flex; align-items: center; gap: 20px; padding: 0 12px; border-radius: 8px; color: inherit; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.lateral a:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.lateral a[aria-current] { background: color-mix(in srgb, var(--sidebar-selected-icon-color) 13%, transparent); color: var(--sidebar-selected-text-color); }
+#pliega svg:first-child, .plegado #pliega svg:last-child { display: none; }
+.plegado #pliega svg:first-child { display: block; }
+#abre-menu, #abre-controles, .velo { display: none; }
+.contenido { min-width: 0; }
+.cabecera { position: sticky; top: var(--franja); z-index: 10; height: var(--cab); display: flex; align-items: center; padding: 0 8px 0 24px; background: var(--app-header-background-color); color: var(--app-header-text-color); border-bottom: 1px solid var(--divider-color); }
+.cabecera h1 { flex: 1; margin: 0; overflow: hidden; font-size: 20px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.pestanas { display: none; flex: 1; align-self: stretch; }
+.con-pestanas .pestanas { display: flex; margin-left: -16px; }
+.con-pestanas .cabecera h1 { position: absolute; width: 1px; height: 1px; flex: none; clip-path: inset(50%); }
+.pestanas a { min-width: 64px; display: grid; place-items: center; border-bottom: 2px solid transparent; color: inherit; }
+.pestanas a[aria-current] { border-color: currentColor; }
+.cards-area { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px; }
+.cards-area > * { display: block; min-width: 0; }
+.cards-area.system { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+.demo-error { padding: 16px; border-radius: 12px; background: var(--card-background-color); color: var(--error-color); }
+noscript { display: block; padding: 24px; }
+
+@media (min-width: 871px) and (max-width: 1080px) { .demo-controls label span { display: none; } }
+
+/* Igual que Home Assistant: por debajo de 870 px el menú pasa a ser un cajón. */
+@media (max-width: 870px) {
+  :root, .plegado { --menu: 256px; --cab: 48px; --franja: 28px; --header-height: 48px; }
+  .ha { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--franja); }
+  .lateral { position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(var(--menu), 85vw); height: auto; visibility: hidden; transform: translateX(-100%); transition: transform .2s, visibility .2s; }
+  .menu-abierto .lateral { visibility: visible; transform: none; }
+  .menu-abierto .velo { display: block; position: fixed; inset: 0; z-index: 29; background: #0007; }
+  .menu-abierto { overflow: hidden; }
+  .lateral a { height: 48px; }
+  #abre-menu, #abre-controles { display: grid; }
+  .cabecera { top: 0; padding: 0 4px; gap: 8px; }
+  .con-pestanas .pestanas { margin-left: 0; }
+  .cards-area { gap: 8px; padding: 8px; }
+  .cards-area.mobile { padding: 0; }
+  /* La franja baja al pie: así el panel empieza justo bajo su cabecera. */
+  .franja { position: fixed; inset: auto 0 0; justify-content: space-between; gap: 8px; padding: 0 10px; border: 0; border-top: 1px solid #e3dacd; font-size: 12px; }
+  .marca { gap: 6px; }
+  .marca img { width: 18px; height: 18px; }
+  .marca strong { font-size: 14px; }
+  .aviso { flex: none; font-size: 11px; }
+  .demo-controls { display: none; position: absolute; inset: auto 0 100%; flex-wrap: wrap; padding: 12px; background: #f5f0e7; border-top: 1px solid #e3dacd; box-shadow: 0 -12px 24px #0002; }
+  .controles-abiertos .demo-controls { display: flex; }
+  .demo-controls label { flex: 1 1 130px; flex-direction: column; align-items: stretch; }
+  .demo-controls select { height: 44px; font-size: 16px; }
 }
-@media (max-width: 600px) {
-  .page-heading { display: grid; align-items: start; gap: 14px; }
-  .scenario-control { width: min(100%, 260px); }
-  .demo-disclaimer { align-items: flex-start; padding: 10px; }
-  .page-footer { display: grid; gap: 5px; }
-  body.is-mobile-board .cards-area { width: 100%; padding: 7px; border-radius: 20px; }
-}
+@media (max-width: 380px) { .marca strong { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }

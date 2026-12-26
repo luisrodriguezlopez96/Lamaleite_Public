@@ -4,7 +4,7 @@ const base = process.env.BASE_URL || 'http://localhost:8000';
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
 let failed = false;
 for (const width of [1280, 390]) {
-  for (const board of ['overview', 'energy', 'ev-charging', 'weather', 'mobile']) {
+  for (const board of ['overview', 'energy', 'ev-charging', 'weather', 'mobile', 'system']) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));

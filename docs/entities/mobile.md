@@ -1,4 +1,4 @@
-# Entidades: Vista móvil
+# Entidades: Vista sencilla
 
 Tarjetas: `custom:ha-energy-simple-card` · archivo `www/cards/ha-energy-simple-card.js`.
 

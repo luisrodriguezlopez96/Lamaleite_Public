@@ -1,7 +1,7 @@
-# Vista móvil. Ejemplo: sustituye las entidades por las tuyas (docs/entities/mobile.md).
+# Vista sencilla. Ejemplo: sustituye las entidades por las tuyas (docs/entities/mobile.md).
 # Recurso: /local/ha-energy/ha-energy-simple-card.js (Módulo JavaScript).
 views:
-- title: Vista móvil
+- title: Vista sencilla
   path: mobile
   icon: mdi:cellphone
   type: sections

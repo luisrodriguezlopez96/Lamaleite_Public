@@ -66,24 +66,23 @@ views:
         cargador: /ha-energy-ev/ev
         tiempo: /ha-energy-weather/weather
         sistema: /ha-energy-system/system
-      imagen_dia: /local/ha-energy/home-demo.svg
-      imagen_noche: /local/ha-energy/home-demo.svg
-      imagen_movil: /local/ha-energy/home-demo.svg
+      imagen_dia: /local/ha-energy/home-demo.webp
+      imagen_noche: /local/ha-energy/home-demo-noche.webp
       posiciones:
         solar:
-        - 50
-        - 22
+        - 61
+        - 27
         casa:
-        - 46
+        - 42
         - 52
         red:
-        - 12
-        - 58
+        - 11
+        - 62
         wallbox:
-        - 64
-        - 66
+        - 58
+        - 70
         coche:
         - 80
-        - 52
+        - 46
       precio_compra_kwh: 0.15
       iva_pct: 0

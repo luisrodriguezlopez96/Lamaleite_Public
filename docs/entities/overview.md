@@ -54,4 +54,4 @@ Los identificadores son **ilustrativos**. «Obligatoria: sí» significa que la 
 | `internet` | `binary_sensor.router_estado_wan` | no | tu instalación |
 | `monedero` | `input_number.energy_credit_balance` | no | paquete |
 
-Opciones usadas en el ejemplo: `imagen_dia`, `imagen_movil`, `imagen_noche`, `iva_pct`, `navegacion`, `posiciones`, `precio_compra_kwh`. Ver [configuración](../configuration.md).
+Opciones usadas en el ejemplo: `imagen_dia`, `imagen_noche`, `iva_pct`, `navegacion`, `posiciones`, `precio_compra_kwh`. Ver [configuración](../configuration.md).
