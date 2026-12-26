@@ -567,7 +567,9 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
         put('sensor.cargador_proxima_accion', 'Esperar nueva orden', {});
         put('binary_sensor.ev_charging_active', 'off', {});
         put('sensor.cargador_ultima_orden', iso(nowMs()), { accion: 'parar' });
-      } else if (domain === 'script' && service.indexOf('reanudar') >= 0) {
+      } else if (domain === 'script' && (
+        service.indexOf('reanudar') >= 0 || service.indexOf('carga_rapida') >= 0
+      )) {
         const amps = Number(get('input_number.cargador_corriente_manual')?.state || 16);
         const power = Math.max(1.4, Math.min(7.2, amps * 0.23));
         put('sensor.ev_charger_status', 'Charging', {});
@@ -578,15 +580,24 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
         put('sensor.cargador_proxima_accion', 'Mantener la carga', {});
         put('binary_sensor.ev_charging_active', 'on', {});
         put('sensor.cargador_ultima_orden', iso(nowMs()), { accion: 'cargar' });
+        if (service.indexOf('carga_rapida') >= 0) put('input_select.cargador_modo', 'Carga rápida', { options: ['Manual', 'Carga rápida', 'Excedente solar', 'Solar + red'] });
+      } else if (domain === 'script' && service.indexOf('preparar_solar') >= 0) {
+        put('input_select.cargador_modo', 'Excedente solar', { options: ['Manual', 'Carga rápida', 'Excedente solar', 'Solar + red'] });
+        put('sensor.cargador_decision', 'Esperando excedente solar', {});
+      } else if (domain === 'script' && service.indexOf('aplicar_manual') >= 0) {
+        put('input_select.cargador_modo', 'Manual', { options: ['Manual', 'Carga rápida', 'Excedente solar', 'Solar + red'] });
+        put('sensor.cargador_decision', 'Control manual', {});
       } else if ((domain === 'input_number' || domain === 'number') && service === 'set_value' && entityId) {
         put(entityId, data.value, get(entityId) ? get(entityId).attributes : {});
         if (entityId === 'input_number.cargador_corriente_manual') put('sensor.cargador_corriente_objetivo', data.value, numberAttr('A'));
-      } else if (domain === 'input_boolean' && entityId) {
-        if (service === 'turn_on') put(entityId, 'on', {});
-        else if (service === 'turn_off') put(entityId, 'off', {});
-        else if (service === 'toggle') put(entityId, get(entityId)?.state === 'on' ? 'off' : 'on', {});
-      } else if ((domain === 'lock' || domain === 'switch') && entityId) {
-        put(entityId, service === 'lock' || service === 'turn_on' ? 'locked' : 'unlocked', {});
+      } else if (domain === 'select' && service === 'select_option' && entityId) {
+        put(entityId, data.option, get(entityId) ? get(entityId).attributes : {});
+      } else if (['input_boolean', 'automation', 'switch'].includes(domain) && entityId) {
+        const oldState = get(entityId)?.state || 'off';
+        const newState = service === 'turn_on' ? 'on' : service === 'turn_off' ? 'off' : oldState === 'on' ? 'off' : 'on';
+        put(entityId, newState, get(entityId) ? get(entityId).attributes : {});
+      } else if (domain === 'lock' && entityId) {
+        put(entityId, service === 'lock' ? 'locked' : 'unlocked', {});
       }
       events.push({ entity_id: entityId || 'script.' + service, when: seconds(nowMs()), state: get(entityId)?.state || service, name: entityId || service, context_domain: domain, context_service: service });
       refreshCards();

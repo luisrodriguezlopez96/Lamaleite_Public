@@ -39,7 +39,8 @@ button, select { font: inherit; }
 .nav-list a { min-height: 44px; padding: 0 12px; display: flex; gap: 12px; align-items: center; border: 1px solid transparent; border-radius: 10px; text-decoration: none; color: #a7b5c5; font-size: 13px; font-weight: 550; transition: background .16s ease, color .16s ease, border-color .16s ease; }
 .nav-list a:hover { background: #182637; color: #f2f7fc; }
 .nav-list a.active { background: linear-gradient(90deg,#1d3c54,#172b3d); color: #f5faff; border-color: #315571; box-shadow: inset 3px 0 #65b5ef; }
-.nav-icon { width: 21px; text-align: center; color: #8ca4b9; font-size: 19px; line-height: 1; }
+.nav-icon { width: 21px; display: inline-flex; align-items: center; justify-content: center; color: #8ca4b9; line-height: 1; }
+.nav-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .nav-list a.active .nav-icon { color: #79c7f5; }
 .sidebar-spacer { flex: 1; min-height: 24px; }
 .sidebar-note { display: flex; gap: 10px; padding: 13px 11px; border: 1px solid #293849; border-radius: 12px; background: #131f2c; }
@@ -99,7 +100,7 @@ noscript { display: block; padding: 24px; color: #fff; }
   .nav-list { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: none; }
   .nav-list::-webkit-scrollbar { display: none; }
   .nav-list a { flex: 0 0 auto; min-height: 35px; padding: 0 10px; gap: 7px; border-radius: 8px; font-size: 11px; }
-  .nav-icon { font-size: 15px; width: auto; }
+  .nav-icon { width: 17px; } .nav-icon svg { width: 16px; height: 16px; }
   .topbar { height: 48px; padding: 0 17px; }
   .main-content { padding: 24px 16px 20px; }
 }
