@@ -724,6 +724,9 @@
   $('demo-scenario').addEventListener('change', (ev) => { window.DEMO_APP.escenario(ev.target.value); controles(false); });
   $('demo-momento').addEventListener('change', (ev) => { window.DEMO_APP.irA(MOMENTOS[ev.target.value]); ev.target.blur(); controles(false); });
 
+  // La landing enlaza directamente a un escenario: ?escenario=nublado
+  const inicial = new URLSearchParams(window.location.search).get('escenario');
+  if (Object.hasOwn(X.ESCENARIOS, inicial || '')) X.escenario(inicial);
   refrescar();
   desdeUrl();
   window.setInterval(tic, X.TICK_MS);

@@ -137,6 +137,11 @@ blockquote{font:italic 500 clamp(1.7rem,3vw,3.1rem)/1.2 var(--serif);letter-spac
 .boards b{display:block;margin-top:10px;font:600 1.15rem/1.3 var(--serif)}
 .boards a:hover b{color:var(--gold);text-decoration:underline}
 .boards span{display:block;color:var(--night-text);font-size:var(--t-small);line-height:1.45}
+.scenes{margin-top:26px}
+.scenes h3{color:#fff;font:600 1.15rem/1.3 var(--serif)}
+.scenes p{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.boards .scenes a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--night-line);border-radius:var(--r-pill);background:var(--night-2);font-size:.95rem}
+.boards .scenes a:hover{border-color:var(--gold);color:var(--gold)}
 .boards li:first-child b{font-size:1.5rem;margin-top:16px}
 .boards li:first-child span{font-size:1rem}
 
