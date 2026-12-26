@@ -335,8 +335,8 @@ class HaEnergyOverviewCard extends HTMLElement {
       const t = this._st('coche_ubicacion').state;
       donde = t === 'home' ? 'en casa' : t === 'not_home' ? 'fuera de casa' : 'en ' + t;
     }
-    d.evEstado = this._e.coche_en_marcha || donde
-      ? [this._e.coche_en_marcha ? (this._is('coche_en_marcha', 'on') ? 'En marcha' : 'Aparcado') : '', donde || ''].filter(Boolean).join(' ')
+    d.evEstado = this._has('coche_en_marcha') || donde
+      ? [this._has('coche_en_marcha') ? (this._is('coche_en_marcha', 'on') ? 'En marcha' : 'Aparcado') : '', donde || ''].filter(Boolean).join(' ')
       : null;
     if (d.evEstado) d.evEstado = d.evEstado.charAt(0).toUpperCase() + d.evEstado.slice(1);
     d.evAvisosN = this._num('vehicle_avisos');
@@ -356,7 +356,7 @@ class HaEnergyOverviewCard extends HTMLElement {
     const iva = Number(this._config.iva_pct ?? 0);
     d.costeRedHoy = d.redHoy !== null && Number.isFinite(precio) && precio > 0 && Number.isFinite(iva) ? d.redHoy * precio * (1 + iva / 100) : null;
 
-    const PLANTA = { standby: 'en espera', running: 'en marcha', fault: 'fallo', shutdown: 'apagada', environmental_abnormality: 'anomalía ambiental' };
+    const PLANTA = { standby: 'en espera', running: 'en marcha', fault: 'fallo', shutdown: 'apagada' };
     const pl = this._has('planta_estado') ? this._st('planta_estado').state : null;
     d.planta = pl !== null && PLANTA[pl] ? PLANTA[pl] : this._txt('planta_estado');
     d.plantaSinCom = !!this._e.planta_estado && !this._has('planta_estado');

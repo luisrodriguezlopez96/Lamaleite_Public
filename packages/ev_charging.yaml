@@ -1345,7 +1345,7 @@ automation:
         continue_on_error: true
         data:
           etiqueta: cargador
-          url: /dashboard-cargador/cargador
+          url: /ha-energy-ev/ev
           titulo: >
             {{ {'conectado': '🔌 Coche enchufado', 'desconectado': '🔌 ' ~ (coche or 'Coche') ~ ' desenchufado',
                 'empieza': '⚡ Empieza a cargar', 'para': '⏸ La carga se ha parado'}[trigger.id] }} · {{ modo }}
@@ -1395,7 +1395,7 @@ automation:
                   titulo: Cargador detenido
                   mensaje: "{{ states('sensor.cargador_diagnostico') }}"
                   etiqueta: cargador_fallo
-                  url: /dashboard-cargador/cargador
+                  url: /ha-energy-ev/ev
         default:
           - action: persistent_notification.dismiss
             data:

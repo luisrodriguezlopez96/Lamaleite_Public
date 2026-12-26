@@ -159,7 +159,7 @@ automation:
           mensaje: >-
             {% if trigger.id == 'caida' %}
             HA no recibe la potencia FV desde las {{ as_local(trigger.to_state.last_changed).strftime('%H:%M') }}.
-            Revisar el inversor o el endpoint Modbus.
+            Revisar el inversor o su conexión.
             {% else %}
             {% set m = ((now() - trigger.from_state.last_changed).total_seconds() / 60) | round(0) | int %}
             Sin datos durante {{ m }} min (desde las {{ as_local(trigger.from_state.last_changed).strftime('%H:%M') }}).
@@ -309,7 +309,7 @@ automation:
       - action: script.ha_energy_notify
         data:
           etiqueta: sol_para_cargar
-          url: /dashboard-cargador/cargador
+          url: /ha-energy-ev/ev
           titulo: ☀️ Hay sol para cargar el vehículo
           mensaje: >-
             Excedente {{ (states('sensor.cargador_excedente_medio') | float(0) | round(1) | string).replace('.', ',') }} kW
@@ -380,7 +380,7 @@ automation:
       - action: script.ha_energy_notify
         data:
           etiqueta: helada
-          url: /dashboard-meteo/ahora
+          url: /ha-energy-weather/weather
           titulo: "{{ 'Helando en la estación' if nivel == 'helada_medida' else ('Helada prevista' if nivel == 'helada_prevista' else 'Riesgo de helada esta noche') }}"
           mensaje: >-
             {%- if mt is number -%}Medido en la estación: {{ mt }} °C
@@ -390,7 +390,7 @@ automation:
             {%- if pm is number -%}Previsto por Met.no: mín. {{ pm }} °C
               {%- if ph and as_datetime(ph) %} hacia las {{ as_local(as_datetime(ph)).strftime('%H:%M') }}{% endif %}
             {%- else -%}sin previsión de Met.no{%- endif -%}.
-            En el valle suele helar con varios grados más de lo previsto.
+            A ras de suelo puede helar con varios grados más de lo previsto.
 
   - id: ha_energy_aviso_helada_medida
     alias: Aviso · helada medida en la estación
@@ -414,12 +414,12 @@ automation:
       - action: script.ha_energy_notify
         data:
           etiqueta: helada
-          url: /dashboard-meteo/ahora
+          url: /ha-energy-weather/weather
           titulo: Helando en la estación
           mensaje: >-
             {{ state_attr(b, 'temperatura') }} °C medidos
             {%- if l and as_datetime(l) %} a las {{ as_local(as_datetime(l)).strftime('%H:%M') }}{% endif %}
-            (Estación, a 1,5 m; en el suelo puede hacer más frío).
+            (Estación; en el suelo puede hacer más frío).
 
   - id: ha_energy_resumen_energia_ayer
     alias: Resumen · energía de ayer (08:00)

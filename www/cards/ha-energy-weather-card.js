@@ -114,16 +114,15 @@ const hace = (ms) => {
   return `${Math.floor(h / 24)} días`;
 };
 
-const MG10 = { nombre: 'Estación meteorológica', periodo: 10, retraso: 15, sondeo: 5 };
-const MG10_NORMAL = MG10.periodo + MG10.retraso + MG10.sondeo;
-const MG10_OBSOLETA = MG10_NORMAL + 3 * MG10.periodo;
-const DIARIO_ULTIMA_DESCARGA = 12 * 60 + 30;
+const LECTURA_NORMAL = 30;
+const LECTURA_OBSOLETA = 60;
+const CIERRE_DIARIO = 10;
 
-function frescuraMG(lecturaMs, ahoraMs) {
+function frescuraLectura(lecturaMs, ahoraMs) {
   if (lecturaMs === null || lecturaMs === undefined || !Number.isFinite(lecturaMs)) return { clase: 'sindatos', edad: null, t: null };
   const edad = Math.max(0, ahoraMs - lecturaMs);
   const min = edad / 60000;
-  return { clase: min <= MG10_NORMAL ? 'actual' : min <= MG10_OBSOLETA ? 'retrasada' : 'obsoleta', edad, t: lecturaMs };
+  return { clase: min <= LECTURA_NORMAL ? 'actual' : min <= LECTURA_OBSOLETA ? 'retrasada' : 'obsoleta', edad, t: lecturaMs };
 }
 
 function frescuraDiaria(validadoHasta, ahoraMs) {
@@ -132,7 +131,7 @@ function frescuraDiaria(validadoHasta, ahoraMs) {
   const faltan = Math.max(0, ymdDif(validadoHasta, ayer));
   if (faltan === 0) return { clase: 'actual', pendiente: false, faltan };
   const p = P(ahoraMs);
-  if (faltan === 1) return p.h * 60 + p.mi < DIARIO_ULTIMA_DESCARGA ? { clase: 'actual', pendiente: true, faltan } : { clase: 'retrasada', pendiente: false, faltan };
+  if (faltan === 1) return p.h * 60 + p.mi < CIERRE_DIARIO ? { clase: 'actual', pendiente: true, faltan } : { clase: 'retrasada', pendiente: false, faltan };
   return { clase: 'obsoleta', pendiente: false, faltan };
 }
 
@@ -204,19 +203,19 @@ function tramos(l, ini, fin, paso, tope = Infinity) {
 }
 
 const AYUDA = {
-  temperatura: ['Temperatura del aire', 'Medida a 1,5 m en la estación meteorológica, media de 10 min.', 'temperatura'],
+  temperatura: ['Temperatura del aire', 'Medida en la estación meteorológica.', 'temperatura'],
   sensacion: ['Sensación térmica (calculada)', 'Calculada con la temperatura, el viento y la humedad medidos: viento con frío si hace ≤ 10 °C y sopla a más de 4,8 km/h; índice de calor si hace ≥ 27 °C y la humedad es ≥ 40 %. En el resto de casos es igual a la temperatura. No es una medida.', 'temperatura'],
   maxmin: ['Máxima y mínima de hoy', 'Desde las 00:00, con las lecturas de 10 min que guarda HA. Son orientativas: el valor del día se cierra mañana (pestaña Histórico).', 'temperatura'],
   ayer: ['Comparación con ayer', 'Diferencia con la lectura de la estación más cercana a hace 24 h (como mucho ±40 min). Si no hay lectura cercana, no se muestra.', 'temperatura'],
   cielo: ['Estado del cielo (Met.no)', 'Lo da el modelo Met.no para la ubicación de Home Assistant. Es una estimación del modelo, no una observación de la estación.', 'tiempo'],
-  humedad: ['Humedad relativa', 'Medida a 1,5 m en la estación, media de 10 min.', 'humedad'],
-  viento: ['Viento medio', 'Velocidad media de 10 min a 2 m en la estación. La flecha indica hacia dónde sopla; el texto, de dónde viene.', 'viento'],
-  racha: ['Racha máxima', 'Racha máxima de los últimos 10 min a 2 m en la estación.', 'racha'],
-  lluvia_hoy: ['Lluvia de hoy (aproximada)', 'Suma de las lecturas de 10 min desde las 00:00. Si HA estuvo parado faltan lecturas; el total del día aparece mañana en «Ayer» (Histórico).', 'lluvia_hoy'],
-  rocio: ['Punto de rocío', 'Medido (calculado por la estación) a 1,5 m. Cuanto más cerca de la temperatura, más probables son el rocío y la niebla.', 'rocio'],
+  humedad: ['Humedad relativa', 'Medida en la estación.', 'humedad'],
+  viento: ['Viento medio', 'Velocidad media medida en la estación. La flecha indica hacia dónde sopla; el texto, de dónde viene.', 'viento'],
+  racha: ['Racha máxima', 'Racha máxima que da la estación.', 'racha'],
+  lluvia_hoy: ['Lluvia de hoy (aproximada)', 'Contador diario de HA desde las 00:00 sobre el total de la estación. El total del día aparece mañana en «Ayer» (Histórico).', 'lluvia_hoy'],
+  rocio: ['Punto de rocío', 'Dato de la estación. Cuanto más cerca de la temperatura, más probables son el rocío y la niebla.', 'rocio'],
   radiacion: ['Radiación solar global', 'Medida en horizontal en la estación (W/m²), media de 10 min. No es la radiación en el plano de los paneles.', 'radiacion'],
-  suelo_temperatura: ['Temperatura del suelo', 'Medida a 10 cm de profundidad en la estación, media de 10 min.', 'suelo_temperatura'],
-  suelo_humedad: ['Humedad del suelo', 'Contenido volumétrico de agua medido a 20 cm de profundidad en la estación (%).', 'suelo_humedad'],
+  suelo_temperatura: ['Temperatura del suelo', 'Medida en la estación.', 'suelo_temperatura'],
+  suelo_humedad: ['Humedad del suelo', 'Contenido volumétrico de agua medido en la estación (%).', 'suelo_humedad'],
   lluvia_prev: ['Lluvia en las próximas horas', 'Previsión horaria de Met.no: primera hora con al menos 0,2 mm y total de las próximas 12 h. Es una previsión del modelo, no una medida.', 'tiempo'],
   sol_prev: ['Previsión solar', 'Media de la nubosidad prevista por Met.no en las horas de luz. Solo se muestra si la previsión cubre al menos el 80 % de esas horas. Es orientativa: no hay una previsión de producción FV instalada.', 'tiempo'],
   coche: ['Cargar el coche con sol', 'Solo aparece si Met.no prevé poca nubosidad (media < 35 %) y casi nada de lluvia (< 0,5 mm) durante las horas de luz, y si la previsión cubre al menos el 80 % de esas horas. No es una previsión de producción: la confirma el panel Solar.', 'tiempo'],
@@ -863,10 +862,7 @@ class HaEnergyWeatherCard extends HTMLElement {
   _lectura() {
     const t = this._st('temperatura');
     const l = t && t.attributes.lectura;
-    if (l) return fecha(l);
-    const ll = this._st('lluvia_hoy');
-    const i = ll && ll.attributes.instante;
-    return i ? fecha(String(i).endsWith('Z') || /[+-]\d\d:\d\d$/.test(i) ? i : i + 'Z') : null;
+    return l ? fecha(l) : null;
   }
 
   _sol() {
@@ -982,7 +978,7 @@ class HaEnergyWeatherCard extends HTMLElement {
   _fr() {
     const est = this._estado('temperatura');
     const l = this._lectura();
-    const r = frescuraMG(l ? l.getTime() : null, Date.now());
+    const r = frescuraLectura(l ? l.getTime() : null, Date.now());
     if (est !== 'ok') return { ...r, clase: 'sindatos', est };
     return { ...r, est };
   }
@@ -999,7 +995,7 @@ class HaEnergyWeatherCard extends HTMLElement {
     const cuando = ymd(fr.t) === ymd(Date.now()) ? hm(fr.t) : fechaHora(fr.t);
     if (fr.clase === 'actual') return `${frChip('actual')} Lectura de las <b>${cuando}</b> · hace ${hace(fr.edad)} · ${fuente}`;
     const det = fr.clase === 'retrasada'
-      ? `más antigua de lo habitual (lo normal es ≤ ${MG10_NORMAL} min)`
+      ? `más antigua de lo habitual (lo normal es ≤ ${LECTURA_NORMAL} min)`
       : 'los valores no son actuales';
     return `${frChip(fr.clase)} <span class="${fr.clase === 'obsoleta' ? 'bad' : 'warn'}"><ha-icon icon="mdi:clock-alert-outline"></ha-icon>Lectura de las ${cuando} (hace ${hace(fr.edad)}): ${det}</span> · ${fuente}`;
   }
@@ -1104,8 +1100,8 @@ class HaEnergyWeatherCard extends HTMLElement {
       it('radiacion', 'mdi:white-balance-sunny', C.sol, 'Radiación', fmt(this._num('radiacion'), 0), 'W/m²', 'global horizontal'),
     ].join('');
     const suelo = [
-      it('suelo_temperatura', 'mdi:thermometer-low', C.temp, 'Temperatura', fmt(this._num('suelo_temperatura'), 1), '°C', 'a −10 cm'),
-      it('suelo_humedad', 'mdi:sprout-outline', C.hum, 'Humedad', fmt(this._num('suelo_humedad'), 0), '%', 'a −20 cm'),
+      it('suelo_temperatura', 'mdi:thermometer-low', C.temp, 'Temperatura', fmt(this._num('suelo_temperatura'), 1), '°C'),
+      it('suelo_humedad', 'mdi:sprout-outline', C.hum, 'Humedad', fmt(this._num('suelo_humedad'), 0), '%'),
     ].join('');
     if (!atm && !suelo) return '';
     const cuando = fr.t !== null && fr.clase !== 'actual' && fr.clase !== 'sindatos'
@@ -1285,7 +1281,7 @@ class HaEnergyWeatherCard extends HTMLElement {
       (h.radiacion || []).forEach((p) => { if (p.v !== null && (!picoRad || p.v > picoRad.v)) picoRad = p; });
     }
     const lect = this._lectura();
-    const frR = lect ? frescuraMG(lect.getTime(), Date.now()) : { clase: 'sindatos' };
+    const frR = lect ? frescuraLectura(lect.getTime(), Date.now()) : { clase: 'sindatos' };
     const estFv = this._estado('fv');
     const kp = (icon, col, valor, u, lab, sub, k = null) => `<div class="kp"${k ? this._more(k) : ''}><ha-icon icon="${icon}" style="color:${col}"></ha-icon>
       <div><div class="kpv">${valor}${valor !== '—' && u ? `<small> ${u}</small>` : ''}</div><div class="kpl">${lab}</div>${sub ? `<div class="kps">${sub}</div>` : ''}</div></div>`;
@@ -1469,20 +1465,12 @@ class HaEnergyWeatherCard extends HTMLElement {
     const fd = frescuraDiaria(ultimo, Date.now());
     let alerta = '';
     if (fd.clase === 'sindatos') alerta = `<div class="aviso" style="--c:#E8743B"><ha-icon icon="mdi:alert-outline"></ha-icon><div>${frChip('sindatos')} <b>Sin datos diarios de la estación</b>Diagnóstico: docs/troubleshooting.md.</div></div>`;
-    else if (fd.clase !== 'actual') alerta = `<div class="aviso" style="--c:#E8743B"><ha-icon icon="mdi:alert-outline"></ha-icon><div>${frChip(fd.clase)} <b>Datos diarios ${fd.clase === 'obsoleta' ? 'sin actualizar' : 'con retraso'}</b>Último día registrado: ${ddmm(ultimo)}. ${fd.clase === 'obsoleta' ? `Faltan ${fd.faltan} días hasta ayer.` : `Estación aún no ha publicado el ${ddmm(ayerS)}.`}</div></div>`;
+    else if (fd.clase !== 'actual') alerta = `<div class="aviso" style="--c:#E8743B"><ha-icon icon="mdi:alert-outline"></ha-icon><div>${frChip(fd.clase)} <b>Datos diarios ${fd.clase === 'obsoleta' ? 'sin actualizar' : 'con retraso'}</b>Último día registrado: ${ddmm(ultimo)}. ${fd.clase === 'obsoleta' ? `Faltan ${fd.faltan} días hasta ayer.` : `Falta el ${ddmm(ayerS)}: HA cierra cada día a las 00:05 y lo pierde si estaba apagado a medianoche.`}</div></div>`;
     const dl = this._num('dias_lluvia');
     const sh = this._st('lluvia_hoy');
     const hoyVal = sh && sh.attributes.fecha && sh.attributes.fecha !== hoyS ? null : this._num('lluvia_hoy');
     let subHoy = 'aproximado';
     if (hoyVal === null) subHoy = sh && sh.attributes.fecha === hoyS ? 'sin lecturas de hoy todavía' : 'sin dato';
-    else {
-      const n = nf(sh.attributes.lecturas);
-      const i = sh.attributes.instante ? fecha(/[zZ]|[+-]\d\d:\d\d$/.test(sh.attributes.instante) ? sh.attributes.instante : sh.attributes.instante + 'Z') : null;
-      if (n !== null && i && ymd(i.getTime()) === hoyS) {
-        const esperadas = Math.floor((i.getTime() - dia0(Date.now())) / 600000);
-        if (esperadas > n) subHoy = `aprox. · faltan ${esperadas - n} de ${esperadas} lecturas`;
-      }
-    }
     const sa = this._st('lluvia_ayer');
     let ayerVal;
     if (sa && sa.attributes.fecha !== undefined) ayerVal = sa.attributes.fecha === ayerS ? this._num('lluvia_ayer') : null;
@@ -1576,7 +1564,7 @@ class HaEnergyWeatherCard extends HTMLElement {
       ${graf}
       ${tops}
       <details class="mas"><summary>Calidad de los datos</summary>
-        <p>*«Hoy» suma las lecturas de 10 min desde las 00:00 y es un valor aproximado; «Este mes» y «Año hidrológico» lo incluyen.</p>
+        <p>*«Hoy» es el contador diario de HA desde las 00:00; «Este mes» y «Año hidrológico» lo incluyen.</p>
         <p>Último día cerrado: ${ultimo ? ddmm(ultimo) : '—'} ${frChip(fd.clase)}. HA calcula los datos diarios a las 00:05. «Ayer» es el día natural de ayer: si no hay dato se muestra «—», nunca otro día.</p>
         <p>Un día rayado es un día <b>sin dato</b>, no un día sin lluvia. La serie diaria solo cubre los últimos 31 días: no hay periodos diarios más largos.</p>
       </details>
@@ -1590,7 +1578,7 @@ class HaEnergyWeatherCard extends HTMLElement {
     const cab = (txt) => `<div class="st"><ha-icon icon="mdi:calendar-month-outline" style="color:${C.lluvia}"></ha-icon>Año hidrológico<span>${txt}</span></div>`;
     const inicio = s && s.attributes.inicio;
     if (inicio && inicio !== H) {
-      return `<section class="b h-hidro">${cab(`desde ${ddmmaa(H)}`)}<div class="vacio">${frChip('sindatos')} Los datos guardados son del año hidrológico que empezó el ${ddmmaa(inicio)}. El actual empezó el ${ddmmaa(H)}: se recalcula a las 00:00:30 y en la próxima descarga.</div></section>`;
+      return `<section class="b h-hidro">${cab(`desde ${ddmmaa(H)}`)}<div class="vacio">${frChip('sindatos')} Los datos guardados son del año hidrológico que empezó el ${ddmmaa(inicio)}. El actual empezó el ${ddmmaa(H)}: se recalcula a las 00:05 y al arrancar HA.</div></section>`;
     }
     if (hoyS === H) {
       return `<section class="b h-hidro">${cab(`desde ${ddmmaa(H)}`)}<div class="kps2 k3">${this._kpi(this._mm('lluvia_hidro_ayer'), 'mm', 'Acumulado hasta ayer', 'el año hidrológico empieza hoy', 'lluvia_hidro_ayer', C.lluvia)}</div><div class="pie">El año hidrológico empieza el 1 de octubre: hoy solo cuenta la lluvia de hoy (aproximada, en «Lluvia»). Los meses aparecen cuando haya días registrados.</div></section>`;
@@ -1846,16 +1834,16 @@ class HaEnergyWeatherCard extends HTMLElement {
     const eH = evo(serie.h);
     const signo = (d, dec, u) => (d === null ? '' : `${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmt(Math.abs(d), dec)}${u} en el periodo`);
     const kps = `<div class="kps2">
-      ${this._kpi(fmt(this._num('suelo_temperatura'), 1), '°C', 'Temperatura ahora', 'a −10 cm', 'suelo_temperatura', C.temp)}
+      ${this._kpi(fmt(this._num('suelo_temperatura'), 1), '°C', 'Temperatura ahora', '', 'suelo_temperatura', C.temp)}
       ${this._kpi(tMx >= 0 ? fmt(serie.t[tMx].max, 1) : '—', '°C', 'Máx. / mín.', tMx >= 0 ? `mín. ${fmt(serie.t[tMn].min, 1)} °C · ${signo(eT, 1, '°')}` : '', null, C.temp)}
-      ${this._kpi(fmt(this._num('suelo_humedad'), 0), '%', 'Humedad ahora', 'a −20 cm', 'suelo_humedad', C.hum)}
+      ${this._kpi(fmt(this._num('suelo_humedad'), 0), '%', 'Humedad ahora', '', 'suelo_humedad', C.hum)}
       ${this._kpi(hMx >= 0 ? fmt(serie.h[hMx].max, 0) : '—', '%', 'Máx. / mín.', hMx >= 0 ? `mín. ${fmt(serie.h[hMn].min, 0)} % · ${signo(eH, 0, ' pt')}` : '', null, C.hum)}
     </div>`;
     const huecos = serie.t.map((x, i) => (!x && !serie.h[i] ? i : null)).filter((x) => x !== null);
     const g1 = this._graf('sueloT', {
       n: N,
       H: 150,
-      titulo: 'Temperatura del suelo a −10 cm',
+      titulo: 'Temperatura del suelo',
       izq: { u: '°C', c: C.temp },
       series: [
         { tipo: 'banda', vals: v(serie.t, 'max'), vals2: v(serie.t, 'min'), c: C.temp, op: 0.15 },
@@ -1869,7 +1857,7 @@ class HaEnergyWeatherCard extends HTMLElement {
     const g2 = this._graf('sueloH', {
       n: N,
       H: 150,
-      titulo: 'Humedad del suelo a −20 cm',
+      titulo: 'Humedad del suelo',
       izq: { u: '%', c: '#2F86C9' },
       series: [
         { tipo: 'banda', vals: v(serie.h, 'max'), vals2: v(serie.h, 'min'), c: C.hum, op: 0.18 },
@@ -1884,8 +1872,8 @@ class HaEnergyWeatherCard extends HTMLElement {
     return `<section class="b h-suelo">${head}
       <div class="st2 sub"><div class="stt2">${horario ? 'Medias horarias' : 'Medias diarias'} · ${per === '365' ? 'último año' : per + ' días'}</div>${this._chips('suelo', ops.map((o) => [o, nombres[o]]))}</div>
       ${kps}
-      <div class="sub2">Temperatura a −10 cm</div>${g1}
-      <div class="sub2">Humedad a −20 cm</div>${g2}
+      <div class="sub2">Temperatura</div>${g1}
+      <div class="sub2">Humedad</div>${g2}
       <div class="pie">Estadísticas de HA de las lecturas de 10 min${disp > 0 ? `, disponibles desde el ${ddmmaa(ymdAdd(ymd(Date.now()), -disp))}` : ''}. Los huecos rayados son periodos sin datos; no se rellenan.</div>
     </section>`;
   }

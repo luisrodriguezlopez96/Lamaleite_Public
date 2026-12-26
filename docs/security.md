@@ -6,7 +6,7 @@
 
 1. Deja `input_boolean.cargador_ordenes` **apagado** al menos unos días soleados. El gestor calcula y muestra lo que haría sin actuar. Los scripts manuales sí actúan.
 2. Comprueba `input_number.cargador_corriente_maxima` contra tu instalación eléctrica. El software no sustituye a las protecciones ni a un instalador.
-3. Confirma las fases en `input_select.cargador_fases`. Con «Sin confirmar» no se regula.
+3. Confirma las fases en `input_select.cargador_fases`. Con «Sin confirmar» no hay regulación solar ni límite por compra de red, **pero «Carga rápida» y Manual sí pueden cargar**: con las órdenes permitidas, «Carga rápida» arranca a 6 A aunque falten las fases o los datos de red.
 4. Si se pierde la comunicación, el cargador conserva la última consigna y puede seguir importando de la red.
 
 Diseño que conviene no romper al modificarlo: un dato ausente nunca se trata como 0, los datos antiguos bloquean la regulación solar y no se envía una consigna inferior a 6 A en los modos automáticos.

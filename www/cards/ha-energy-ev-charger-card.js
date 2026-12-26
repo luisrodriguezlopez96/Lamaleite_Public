@@ -73,12 +73,6 @@ const PF_MIN = 0.03;
 const pfDur = (kw) => (kw >= 3 ? '1.2s' : kw >= 1.5 ? '1.9s' : kw >= 0.5 ? '2.8s' : '4.2s');
 const pfAncho = (kw) => (kw >= 3 ? 6 : kw >= 1.5 ? 4.5 : kw >= 0.5 ? 3.5 : 2.5);
 
-const CARGA_EV = {
-  0: 'Cargando', 1: 'Carga finalizada', 2: 'Carga en pausa', 3: 'Desenchufado', 4: 'Fallo de carga',
-  5: 'Carga lenta', 6: 'Carga rápida', 7: 'Descargando', 8: 'Enchufado sin cargar',
-  9: 'Carga lenta (objetivo alcanzado)', 10: 'Cargando (objetivo alcanzado)', 11: 'Carga rápida (objetivo alcanzado)',
-  12: 'Enchufado', 13: 'Carga AC', 14: 'Carga DC', 15: 'Calibrando batería', 16: 'Desconocido',
-};
 const SIN_DATO = ['unknown', 'unavailable', 'none', ''];
 const PEND_MAX = 360;
 const SIN_CONF_MAX = 600;
@@ -454,7 +448,7 @@ class HaEnergyEvChargerCard extends HTMLElement {
       const km = this._n('ev_autonomia');
       const gs = this._st('ev_estado_carga');
       const evV = this._v('ev_estado_carga');
-      const evTxt = evV !== null && CARGA_EV[evV] !== undefined ? CARGA_EV[evV]
+      const evTxt = (this._config.estados_carga || {})[evV] ? this._config.estados_carga[evV]
         : gs && evV !== null && this._hass.formatEntityState ? this._hass.formatEntityState(gs) : (evV || 'estado sin datos');
       const sb = this._st('ev_bateria');
       const socD = sb ? fecha(sb.last_reported || sb.last_updated) : null;

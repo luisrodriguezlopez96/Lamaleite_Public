@@ -38,7 +38,7 @@ template:
         minutes: "/1"
     sensor:
       - name: Solar power 1 min
-        unique_id: ha_energy_1min_plant_potencia_fv
+        unique_id: ha_energy_1min_fv
         unit_of_measurement: "kW"
         device_class: power
         state_class: measurement
@@ -47,7 +47,7 @@ template:
              and (now() - states.sensor.solar_power.last_reported).total_seconds() < 120 }}
         state: "{{ states('sensor.solar_power') }}"
       - name: Home consumption 1 min
-        unique_id: ha_energy_1min_plant_potencia_total_de_las_cargas
+        unique_id: ha_energy_1min_consumo
         unit_of_measurement: "kW"
         device_class: power
         state_class: measurement
@@ -56,7 +56,7 @@ template:
              and (now() - states.sensor.home_consumption.last_reported).total_seconds() < 120 }}
         state: "{{ states('sensor.home_consumption') }}"
       - name: Grid power 1 min
-        unique_id: ha_energy_1min_plant_potencia_activa_de_la_red
+        unique_id: ha_energy_1min_red
         unit_of_measurement: "kW"
         device_class: power
         state_class: measurement
@@ -65,7 +65,7 @@ template:
              and (now() - states.sensor.grid_power.last_reported).total_seconds() < 120 }}
         state: "{{ states('sensor.grid_power') }}"
       - name: Inverter active power 1 min
-        unique_id: ha_energy_1min_plant_potencia_activa
+        unique_id: ha_energy_1min_inversor_potencia
         unit_of_measurement: "kW"
         device_class: power
         state_class: measurement
@@ -95,7 +95,7 @@ template:
         availability: "{{ has_value('sensor.cargador_excedente_medio') }}"
         state: "{{ states('sensor.cargador_excedente_medio') }}"
       - name: Inversor temperatura 1 min
-        unique_id: ha_energy_1min_inverter_temperatura_interna_del_pcs
+        unique_id: ha_energy_1min_inversor_temperatura
         unit_of_measurement: "°C"
         device_class: temperature
         state_class: measurement

@@ -1658,7 +1658,7 @@ class HaEnergySolarCard extends HTMLElement {
     };
     return `<section class="b i-eq">
       <div class="st">Estado del equipo<span>solo lectura</span></div>
-      ${fila('estado', 'Funcionamiento')}${fila('conexion', 'Conexión a la red')}${fila('ems', 'Modo EMS')}
+      ${fila('estado', 'Funcionamiento')}${fila('conexion', 'Conexión a la red')}${fila('ems', 'Modo de trabajo')}
       <div class="pie">Sin vista de batería: no se muestra SOC, carga ni descarga. El monedero es un saldo económico, no energía almacenada.</div>
     </section>`;
   }

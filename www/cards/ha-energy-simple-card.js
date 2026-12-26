@@ -69,13 +69,6 @@ const TIEMPO = {
   'windy-variant': ['Viento y nubes', 'mdi:weather-windy-variant'],
 };
 
-const CARGA_EV = {
-  0: 'Cargando', 1: 'Carga finalizada', 2: 'Carga en pausa', 3: 'Desenchufado', 4: 'Fallo de carga',
-  5: 'Carga lenta', 6: 'Carga rápida', 7: 'Descargando', 8: 'Enchufado sin cargar',
-  9: 'Carga lenta (objetivo alcanzado)', 10: 'Cargando (objetivo alcanzado)', 11: 'Carga rápida (objetivo alcanzado)',
-  12: 'Enchufado', 13: 'Carga AC', 14: 'Carga DC', 15: 'Calibrando batería', 16: 'Desconocido',
-};
-
 const SIN_DATO = ['unknown', 'unavailable', 'none', ''];
 const PEND_MAX = 180000;
 const UMBRAL = 0.05;
@@ -109,6 +102,7 @@ class HaEnergySimpleCard extends HTMLElement {
     this._e = { ...config.entities };
     this._s = { ...(config.scripts || {}) };
     this._nav = { ...(config.navegacion || {}) };
+    this._cargas = { ...(config.estados_carga || {}) };
     this._refs = null;
     this._html = {};
     if (!this.shadowRoot) {
@@ -255,7 +249,7 @@ class HaEnergySimpleCard extends HTMLElement {
     d.evCable = cable === null ? null : cable === 'plugged' ? 'Enchufado' : cable === 'unplugged' ? 'Sin enchufar' : this._txt('ev_conector');
     d.evCarga = this._v('ev_carga_activa');
     const ec = this._v('ev_estado_carga');
-    d.evEstadoCarga = ec !== null && /^\d+$/.test(ec) ? (CARGA_EV[Number(ec)] || `Código ${ec}`) : this._txt('ev_estado_carga');
+    d.evEstadoCarga = this._cargas[ec] || (ec !== null && /^\d+$/.test(ec) ? `Código ${ec}` : this._txt('ev_estado_carga'));
 
     d.fv = this._kw('fv', true);
     d.consumo = this._kw('consumo', true);
@@ -358,7 +352,7 @@ class HaEnergySimpleCard extends HTMLElement {
     else if (d.wbError) add('wallbox', 'mal', 'mdi:alert-octagon-outline', 'El cargador indica un error.');
     if (!d.wbSinCom && d.diagOtros.length && d.modo !== 'Manual' && d.modo !== 'Carga rápida')
       add('gestor', 'aviso', 'mdi:ev-station', 'La carga solar automática está parada porque faltan datos de la instalación. Detalle en el panel Cargador.');
-    if (d.alerta) add('aemet', d.alerta.col === 'rojo' || d.alerta.col === 'naranja' ? 'mal' : 'aviso', 'mdi:alert',
+    if (d.alerta) add('aviso_oficial', d.alerta.col === 'rojo' || d.alerta.col === 'naranja' ? 'mal' : 'aviso', 'mdi:alert',
       `Aviso meteorológico${d.alerta.col ? ' ' + d.alerta.col : ''} de oficial: ${d.alerta.txt}`);
     return [...l.values()];
   }

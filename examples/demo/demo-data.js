@@ -36,7 +36,7 @@ window.MDI = await import('https://cdn.jsdelivr.net/npm/@mdi/js@7.4.47/+esm').ca
     'sensor.weather_station_wind_speed': [7, { unit_of_measurement: 'km/h', lectura: now }], 'sensor.minima_prevista_24_h': [8, { unit_of_measurement: '°C' }],
     'sensor.solar_power': [3.2, kw], 'sensor.home_consumption': [2.9, kw], 'sensor.grid_power': [-0.3, kw],
     'sensor.grid_import_power': [0, kw], 'sensor.grid_export_power': [0.3, kw], 'sensor.red_importando': [0, kw], 'sensor.red_exportando': [0.3, kw],
-    'sensor.ev_charger_power': [2.3, kw], 'sensor.cargador_potencia_wallbox_efectiva': [2.3, kw], 'sensor.ev_charger_status': ['Charging'],
+    'sensor.ev_charger_power': [2.3, kw], 'sensor.cargador_potencia_wallbox_efectiva': [2.3, kw], 'sensor.ev_charger_status': ['Charging'], 'sensor.ev_charging_status': ['Cargando'],
     'number.ev_charger_max_current': [10, { min: 6, max: 32, unit_of_measurement: 'A' }], 'sensor.ev_battery_level': [62, pct], 'sensor.ev_range': [240, { unit_of_measurement: 'km' }],
     'input_select.cargador_modo': ['Solar + red', { options: ['Manual', 'Carga rápida', 'Excedente solar', 'Solar + red'] }],
     'input_select.cargador_fases': ['Monofásica', { options: ['Sin confirmar', 'Monofásica', 'Trifásica'] }],

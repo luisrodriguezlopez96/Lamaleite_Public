@@ -2,7 +2,7 @@
 # Recurso: /local/ha-energy/ha-energy-ev-charger-card.js (Módulo JavaScript).
 views:
 - title: Recarga del vehículo eléctrico
-  path: ev-charging
+  path: ev
   icon: mdi:ev-station
   type: sections
   max_columns: 3
@@ -82,6 +82,15 @@ views:
         sc_aplicar_manual: script.cargador_aplicar_manual
         sc_pausar: script.cargador_pausar
         sc_reanudar: script.cargador_reanudar
+- title: Ajustes de recarga
+  path: ajustes
+  icon: mdi:cog-outline
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
     - type: custom:ha-energy-ev-charger-ajustes-card
       grid_options:
         columns: full
